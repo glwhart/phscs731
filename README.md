@@ -10,6 +10,8 @@ The links open a notebook in Google Colab. To keep your work, choose File → Sa
 | 2 | 1.6, random matrix theory | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-julia.ipynb) |
 | 4 | 1.13, the birthday problem | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-julia.ipynb) |
 | 6 | 2.5, generating random walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-julia.ipynb) |
+| 8 | 2.10, polymers and self-avoiding walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-julia.ipynb) |
+| 9 | 2.13, building a percolation network | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-julia.ipynb) |
 
 ## Simulations
 
