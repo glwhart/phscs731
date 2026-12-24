@@ -10,3 +10,12 @@ The links open a notebook in Google Colab. To keep your work, choose File → Sa
 | 2 | 1.6, random matrix theory | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-julia.ipynb) |
 | 4 | 1.13, the birthday problem | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-julia.ipynb) |
 | 6 | 2.5, generating random walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-julia.ipynb) |
+
+## Simulations
+
+These run in the browser, with nothing to install.
+
+| Page | Exercises |
+|---|---|
+| [Molecular dynamics](https://glwhart.github.io/phscs731/md/) | 2.4, 3.4, 4.1, 10.2 |
+| [Ising model](https://glwhart.github.io/phscs731/ising/) | 8.1, 8.2 |

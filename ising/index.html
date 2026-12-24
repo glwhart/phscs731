@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ising Model Simulator</title>
+<meta name="claude:search" content="An interactive two-dimensional Ising model on a square lattice with heat-bath, Metropolis and Wolff cluster updates. Set the temperature and field, watch red and black spin domains form, and read live averages of magnetization and energy and their fluctuations. A schedule steps T or H through a range and plots the averages against it, like the classic Ising applets used with statistical mechanics textbooks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday teaching tool: a lab instrument, exact and quiet
+   IDEA a scientific plate: the lattice is the large figure, a chart recorder runs beneath it
+   PICTURE the live spin lattice, red (up) and black (down) domains, drawn large
+   COLOUR white ground, ink #10131a, carmine #c1121f for up spins and e, prussian #0b4f8a for m; night #0f1217
+   TYPE Literata 600 display + Literata text
+   LAYOUT laptop: lattice left, controls and averages right, recorder below, schedule band last; phone: title, lattice, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebf1);--mute:light-dark(#596070,#9ba2b3);--rule:light-dark(#d8dbe3,#2b313d);--panel:light-dark(#f3f4f7,#161a23);--car:light-dark(#c1121f,#ff5964);--pru:light-dark(#0b4f8a,#62aef0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 6px}
+h2{font-size:24px;line-height:1.1;font-weight:600;margin:0 0 4px}
+.lede,.note{color:var(--mute);margin:0;max-width:70ch}
+.top{padding-bottom:0}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.latwrap{position:relative;aspect-ratio:1;border:1px solid var(--rule);background:#10131a}
+#lat{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
+.side{display:grid;gap:14px}
+.ctl label,.lbl{display:block;font-weight:600;font-size:15px;margin-bottom:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--car);height:32px}
+input[type=number],select{font:16px/1.2 Literata,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:8px;width:100%;font-variant-numeric:tabular-nums}
+button{font:600 15px/1 Literata,Georgia,serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:0 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,.seg label:focus-within{outline:2px solid var(--pru);outline-offset:2px}
+button.go{background:var(--car);border-color:var(--car);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 auto}
+.seg{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:0}
+.seg legend{font-weight:600;font-size:15px;margin-bottom:2px;padding:0}
+.seg label{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--rule);margin-left:-1px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg label:first-of-type{border-radius:4px 0 0 4px;margin-left:0}
+.seg label:last-of-type{border-radius:0 4px 4px 0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.avg td{padding:5px 0;border-bottom:1px solid var(--rule)}
+.avg td+td{text-align:right;white-space:nowrap}
+.avg .k{color:var(--mute);font-size:14px}
+.fig{position:relative}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.rec{height:230px;border:1px solid var(--rule);background:var(--panel)}
+.sched{border-top:1px solid var(--rule)}
+.sgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:14px}
+form{display:grid;gap:12px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--car)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ch{height:230px}
+svg text{font:13px Literata,Georgia,serif;fill:var(--mute)}
+svg .t{fill:var(--ink);font-weight:600;font-size:14px}
+svg .a{fill:var(--mute);font-weight:400}
+.prog{font-size:15px;min-height:1.5em;font-variant-numeric:tabular-nums}
+.runs{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:14px}
+.runs span{display:inline-flex;gap:6px;align-items:center}
+.runs i{width:18px;height:3px;display:inline-block}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:8px}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:32px}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:860px){.lab,.sgrid{grid-template-columns:minmax(0,1fr)}.latwrap{max-width:560px;width:100%}}
+@media(max-width:520px){.charts{grid-template-columns:minmax(0,1fr)}.rec{height:200px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Ising model</h1>
+<p class="lede">Square lattice with periodic edges, J = 1 and k<sub>B</sub> = 1, so T and H are in units of J. Red spins point up, black spins down. The averages restart whenever T, H, the size or the update changes: let the lattice settle, then press Reset averages.</p>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap lab">
+  <div class="latwrap"><canvas id="lat" aria-label="Spin lattice, red up and black down"></canvas></div>
+  <div class="side">
+    <div class="ctl"><label for="Tn">Temperature T</label>
+      <div class="pair"><input type="range" id="Tr" min="0.1" max="5" step="0.01" aria-label="Temperature slider"><input type="number" id="Tn" min="0.01" max="1000" step="0.01" inputmode="decimal"></div></div>
+    <div class="ctl"><label for="Hn">Field H</label>
+      <div class="pair"><input type="range" id="Hr" min="-1" max="1" step="0.01" aria-label="Field slider"><input type="number" id="Hn" min="-100" max="100" step="0.01" inputmode="decimal"></div></div>
+    <fieldset class="seg" id="alg"><legend>Update</legend>
+      <label><input type="radio" name="alg" value="heat" checked>Heat bath</label>
+      <label><input type="radio" name="alg" value="metro">Metropolis</label>
+      <label><input type="radio" name="alg" value="wolff">Wolff</label>
+    </fieldset>
+    <div class="row2">
+      <div><label class="lbl" for="L">Size L × L</label><select id="L"></select></div>
+      <div><label class="lbl" for="spf">Sweeps per draw</label><select id="spf"></select></div>
+    </div>
+    <div class="btns"><button id="run" class="go">Pause</button><button id="step">One sweep</button></div>
+    <div><span class="lbl">Start again from</span>
+      <div class="btns"><button id="fr">Random (T = ∞)</button><button id="fu">All up</button><button id="fd">All down</button></div></div>
+    <table class="avg"><tbody>
+      <tr><td class="k">Sweeps run</td><td id="o_sw"></td></tr>
+      <tr><td class="k">Samples in the averages</td><td id="o_n"></td></tr>
+      <tr><td>⟨|m|⟩</td><td id="o_am"></td></tr>
+      <tr><td>⟨m⟩</td><td id="o_m"></td></tr>
+      <tr><td>⟨(m − ⟨m⟩)²⟩</td><td id="o_vm"></td></tr>
+      <tr><td>⟨e⟩</td><td id="o_e"></td></tr>
+      <tr><td>⟨(e − ⟨e⟩)²⟩</td><td id="o_ve"></td></tr>
+      <tr><td class="k" id="o_lastk">Now: m, e</td><td id="o_now"></td></tr>
+    </tbody></table>
+    <button id="reset">Reset averages</button>
+    <p class="note">m = M/N and e = E/N are per spin, with N = L². A sweep tries N single-spin flips, and the averages take one sample per sweep. For Wolff, a sweep flips clusters until about N spins have been visited, the averages take a sample after every cluster, and One cluster flips just one.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Recorder</h2>
+  <p class="note">The last 1500 sweeps: m above (−1 to 1), e below.</p>
+  <div class="fig rec" style="margin-top:8px"><canvas id="rec" aria-label="m and e against sweeps"></canvas></div>
+</div></section>
+
+<section class="band sched"><div class="wrap">
+  <h2>Schedule</h2>
+  <p class="note">Steps T or H through a range, starting from the lattice as it is now. At each value it waits, then averages, and plots the point. Each run keeps its size and update in the legend, so runs at different L can be compared.</p>
+  <div class="sgrid">
+    <form id="sf" novalidate>
+      <fieldset class="seg"><legend>Step</legend>
+        <label><input type="radio" name="sv" value="T" checked>Temperature</label>
+        <label><input type="radio" name="sv" value="H">Field</label>
+      </fieldset>
+      <div class="row2"><div><label class="lbl" for="s_a">From</label><input type="number" id="s_a" step="any" value="3.5"></div>
+        <div><label class="lbl" for="s_b">To</label><input type="number" id="s_b" step="any" value="1.5"></div></div>
+      <div class="row2"><div><label class="lbl" for="s_d">Step size</label><input type="number" id="s_d" step="any" min="0" value="0.1"></div>
+        <div><label class="lbl" for="s_w">Wait (sweeps)</label><input type="number" id="s_w" step="1" min="0" value="300"></div></div>
+      <div class="row2"><div><label class="lbl" for="s_m">Average (sweeps)</label><input type="number" id="s_m" step="1" min="1" value="1000"></div>
+        <div style="display:flex;align-items:end"><label class="chk"><input type="checkbox" id="s_back">and back again</label></div></div>
+      <div class="btns"><button type="submit" id="s_go" class="go">Run schedule</button><button type="button" id="s_stop" disabled>Stop</button></div>
+      <div class="prog" id="s_prog" aria-live="polite"></div>
+    </form>
+    <div>
+      <div class="charts">
+        <div class="fig ch"><svg id="c0"></svg></div><div class="fig ch"><svg id="c1"></svg></div>
+        <div class="fig ch"><svg id="c2"></svg></div><div class="fig ch"><svg id="c3"></svg></div>
+      </div>
+      <div class="runs" id="runs"></div>
+      <div class="btns" style="max-width:420px"><button id="copy">Copy table as CSV</button><button id="clear">Clear runs</button></div>
+      <details id="det"><summary>Table (CSV)</summary><textarea id="csv" readonly aria-label="Schedule results as CSV"></textarea></details>
+    </div>
+  </div>
+</div></section>
+</main>
+<span class="probe"><b id="pk" style="color:var(--ink)"></b><b id="pm" style="color:var(--mute)"></b><b id="pr" style="color:var(--rule)"></b><b id="pc" style="color:var(--car)"></b><b id="pp" style="color:var(--pru)"></b></span>
+
+<script>
+{
+// CORE START
+function rotl(v,k){return (v<<k)|(v>>>(32-k));}
+function makeRng(seed){
+  let x=seed>>>0;
+  const sm=()=>{x=(x+0x9E3779B9)>>>0;let z=x;z=Math.imul(z^(z>>>16),0x85EBCA6B);z=Math.imul(z^(z>>>13),0xC2B2AE35);return (z^(z>>>16))>>>0;};
+  let a=sm(),b=sm(),c=sm(),d=sm();if(!(a|b|c|d))a=1;
+  return function(){const r=Math.imul(rotl(Math.imul(b,5),7),9)>>>0;const t=b<<9;c^=a;d^=b;b^=c;a^=d;c^=t;d=rotl(d,11);return r;};
+}
+function makeIsing(seed){
+  const R=makeRng(seed),F=2.3283064365386963e-10;
+  const U=()=>R()*F;
+  const S={L:0,N:0,s:null,nb:null,T:3,H:0,M:0,Eb:0,padd:0,last:0,nc:0,acc:new Float64Array(10),hb:new Float64Array(5)};
+  S.setSize=function(L){
+    S.L=L;S.N=L*L;S.s=new Int8Array(S.N);S.nb=new Int32Array(4*S.N);
+    for(let y=0;y<L;y++)for(let x=0;x<L;x++){const i=y*L+x,q=4*i;
+      S.nb[q]=y*L+(x+1)%L;S.nb[q+1]=y*L+(x+L-1)%L;S.nb[q+2]=((y+1)%L)*L+x;S.nb[q+3]=((y+L-1)%L)*L+x;}
+    S.stk=new Int32Array(S.N);S.mem=new Int32Array(S.N);S.inC=new Uint8Array(S.N);
+    S.fill('random');
+  };
+  S.fill=function(kind){const s=S.s;for(let i=0;i<S.N;i++)s[i]=kind==='up'?1:kind==='down'?-1:((R()&1)?1:-1);S.recount();};
+  S.recount=function(){const s=S.s,nb=S.nb;let M=0,Eb=0;for(let i=0;i<S.N;i++){M+=s[i];Eb-=s[i]*(s[nb[4*i]]+s[nb[4*i+2]]);}S.M=M;S.Eb=Eb;};
+  S.setParams=function(T,H){
+    S.T=Math.max(T,1e-3);S.H=H;
+    for(let si=0;si<2;si++){const sp=2*si-1;for(let k=0;k<5;k++){const dE=2*sp*(2*k-4+H);S.acc[si*5+k]=dE<=0?1:Math.exp(-dE/S.T);}}
+    for(let k=0;k<5;k++)S.hb[k]=1/(1+Math.exp(-2*(2*k-4+H)/S.T));
+    S.padd=1-Math.exp(-2/S.T);
+  };
+  S.site=()=>Math.floor(R()*F*S.N);
+  S.metropolis=function(){
+    const s=S.s,nb=S.nb,N=S.N,acc=S.acc;let M=S.M,Eb=S.Eb;
+    for(let t=0;t<N;t++){const i=Math.floor(R()*F*N),q=4*i,si=s[i];
+      const n=s[nb[q]]+s[nb[q+1]]+s[nb[q+2]]+s[nb[q+3]];
+      const p=acc[((si+1)>>1)*5+((n+4)>>1)];
+      if(p>=1||U()<p){s[i]=-si;M-=2*si;Eb+=2*si*n;}}
+    S.M=M;S.Eb=Eb;
+  };
+  S.heatbath=function(){
+    const s=S.s,nb=S.nb,N=S.N,hb=S.hb;let M=S.M,Eb=S.Eb;
+    for(let t=0;t<N;t++){const i=Math.floor(R()*F*N),q=4*i,si=s[i];
+      const n=s[nb[q]]+s[nb[q+1]]+s[nb[q+2]]+s[nb[q+3]];
+      const nw=U()<hb[(n+4)>>1]?1:-1;
+      if(nw!==si){s[i]=nw;M+=2*nw;Eb+=2*si*n;}}
+    S.M=M;S.Eb=Eb;
+  };
+  S.cluster=function(){
+    const s=S.s,nb=S.nb,stk=S.stk,mem=S.mem,inC=S.inC,p=S.padd,H=S.H;
+    const i0=S.site(),sp=s[i0];let top=0,size=0;
+    stk[top++]=i0;inC[i0]=1;mem[size++]=i0;
+    while(top>0){const q=4*stk[--top];
+      for(let k=0;k<4;k++){const j=nb[q+k];if(!inC[j]&&s[j]===sp&&U()<p){inC[j]=1;stk[top++]=j;mem[size++]=j;}}}
+    let ok=true;
+    if(H!==0){const dE=2*H*sp*size;ok=dE<=0||U()<Math.exp(-dE/S.T);}
+    if(ok){let dEb=0;
+      for(let m=0;m<size;m++){const q=4*mem[m];for(let k=0;k<4;k++){const j=nb[q+k];if(!inC[j])dEb+=2*sp*s[j];}}
+      for(let m=0;m<size;m++)s[mem[m]]=-sp;
+      S.M-=2*sp*size;S.Eb+=dEb;}
+    for(let m=0;m<size;m++)inC[mem[m]]=0;
+    S.last=ok?size:0;S.nc++;
+    return size;
+  };
+  // Wolff: sample after EVERY cluster. Sampling only when about N spins have flipped would
+  // stop at a time that depends on the last cluster's size, which biases small lattices.
+  S.wolff=function(sample){let done=0;while(done<S.N){done+=S.cluster();if(sample)sample();}};
+  S.sweep=function(alg,sample){if(alg==='wolff'){S.wolff(sample);return;}if(alg==='metro')S.metropolis();else S.heatbath();if(sample)sample();};
+  S.m=()=>S.M/S.N;
+  S.e=()=>(S.Eb-S.H*S.M)/S.N;
+  return S;
+}
+// CORE END
+
+const $=id=>document.getElementById(id);
+const SIZES=[16,32,40,64,128,256,512,1024],SPF=[1,2,5,10,30,100];
+$('L').innerHTML=SIZES.map(v=>`<option value="${v}">${v} × ${v}</option>`).join('');
+$('spf').innerHTML=SPF.map(v=>`<option value="${v}">${v}</option>`).join('');
+const RUNC=['#c1121f','#0b4f8a','#2a9d8f','#b7791f','#6a4c93','#596070'];
+const ALGN={heat:'heat bath',metro:'Metropolis',wolff:'Wolff'};
+
+const st={T:3,H:0,alg:'heat',L:128,spf:5,running:true,runs:[]};
+let sim,total=0,av,sch=null;
+const NB=1500,bm=new Float32Array(NB),be=new Float32Array(NB);let bh=0,bc=0;
+
+function resetAvg(){av={n:0,m:0,m2:0,am:0,e:0,e2:0};}
+function clearRec(){bh=0;bc=0;}
+function setParams(){sim.setParams(st.T,st.H);resetAvg();}
+function newLattice(kind){if(kind)sim.fill(kind);clearRec();resetAvg();draw();}
+function syncInputs(){$('Tr').value=Math.min(5,Math.max(.1,st.T));$('Tn').value=+st.T.toFixed(4);$('Hr').value=Math.min(1,Math.max(-1,st.H));$('Hn').value=+st.H.toFixed(4);
+  $('L').value=st.L;$('spf').value=st.spf;document.querySelector(`input[name=alg][value=${st.alg}]`).checked=true;
+  $('step').textContent=st.alg==='wolff'?'One cluster':'One sweep';$('run').textContent=st.running?'Pause':'Run';}
+
+function sample(){
+  const m=sim.m(),e=sim.e();
+  av.n++;av.m+=m;av.m2+=m*m;av.am+=Math.abs(m);av.e+=e;av.e2+=e*e;
+  if(sch&&sch.phase==='avg'){const s=sch.sum;s.n++;s.m+=m;s.m2+=m*m;s.am+=Math.abs(m);s.e+=e;s.e2+=e*e;}
+}
+function push(){bm[bh]=sim.m();be[bh]=sim.e();bh=(bh+1)%NB;if(bc<NB)bc++;}
+function sweep(){sim.sweep(st.alg,sample);total++;push();if(sch)schedTick();}
+
+// ---------- schedule ----------
+function schedStart(ev){
+  ev.preventDefault();
+  const v=document.querySelector('input[name=sv]:checked').value;
+  const a=+$('s_a').value,b=+$('s_b').value,d=Math.abs(+$('s_d').value),w=Math.max(0,Math.round(+$('s_w').value)),n=Math.max(1,Math.round(+$('s_m').value));
+  if(![a,b,d].every(Number.isFinite)||d===0){$('s_prog').textContent='Give a From, a To and a step size above 0.';return;}
+  if(v==='T'&&Math.min(a,b)<=0){$('s_prog').textContent='Temperatures must be above 0.';return;}
+  const k=Math.floor(Math.abs(b-a)/d+1e-9),sg=b>=a?1:-1;
+  if(k>400){$('s_prog').textContent='That is more than 400 points: take a larger step.';return;}
+  let vals=[];for(let i=0;i<=k;i++)vals.push(+(a+sg*i*d).toFixed(10));
+  if($('s_back').checked)vals=vals.concat(vals.slice(0,-1).reverse());
+  if(st.runs.length&&st.runs[0].v!==v)st.runs=[];
+  const run={v,L:st.L,alg:st.alg,T:st.T,H:st.H,w,n,c:RUNC[st.runs.length%RUNC.length],pts:[]};
+  st.runs.push(run);if(st.runs.length>6){st.runs.shift();}
+  sch={run,vals,i:0,phase:'wait',left:w,sum:null};
+  applyVal();lock(true);st.running=true;syncInputs();charts();
+}
+function applyVal(){const x=sch.vals[sch.i];if(sch.run.v==='T')st.T=x;else st.H=x;setParams();syncInputs();sch.phase='wait';sch.left=sch.run.w;if(sch.left===0){sch.phase='avg';sch.left=sch.run.n;}sch.sum={n:0,m:0,m2:0,am:0,e:0,e2:0};}
+function schedTick(){
+  if(sch.phase==='wait'){if(--sch.left<=0){sch.phase='avg';sch.left=sch.run.n;}return;}
+  const s=sch.sum;
+  if(--sch.left<=0){
+    const mm=s.m/s.n,ee=s.e/s.n;
+    sch.run.pts.push({T:st.T,H:st.H,m:mm,am:s.am/s.n,vm:Math.max(0,s.m2/s.n-mm*mm),e:ee,ve:Math.max(0,s.e2/s.n-ee*ee)});
+    charts();
+    if(++sch.i>=sch.vals.length)schedEnd('Done: '+sch.run.pts.length+' points.');else applyVal();
+  }
+}
+function schedEnd(msg){sch=null;lock(false);$('s_prog').textContent=msg;writeCSV();}
+function lock(on){$('s_go').disabled=on;$('s_stop').disabled=!on;$('L').disabled=on;$('step').disabled=on;document.querySelectorAll('input[name=alg],input[name=sv]').forEach(x=>x.disabled=on);
+  const v=on?sch.run.v:null;['Tr','Tn'].forEach(id=>$(id).disabled=on&&v==='T');['Hr','Hn'].forEach(id=>$(id).disabled=on&&v==='H');}
+function progress(){if(!sch)return;const r=sch.run,x=sch.vals[sch.i];
+  $('s_prog').textContent=`Point ${sch.i+1} of ${sch.vals.length}: ${r.v} = ${fmt(x,3)}, ${sch.phase==='wait'?'waiting':'averaging'} ${(sch.phase==='wait'?r.w:r.n)-sch.left} of ${sch.phase==='wait'?r.w:r.n}`;}
+
+// ---------- drawing ----------
+const lat=$('lat'),lx=lat.getContext('2d'),off=document.createElement('canvas'),ox=off.getContext('2d');let img,px;
+function prepImg(){off.width=off.height=st.L;img=ox.createImageData(st.L,st.L);px=new Uint32Array(img.data.buffer);}
+const UP=0xFF1F12C1,DN=0xFF1A1310;
+function draw(){
+  const s=sim.s;for(let i=0;i<s.length;i++)px[i]=s[i]>0?UP:DN;ox.putImageData(img,0,0);
+  const r=window.devicePixelRatio||1,W=Math.round(lat.clientWidth*r);
+  if(lat.width!==W){lat.width=lat.height=W;}
+  lx.imageSmoothingEnabled=false;lx.drawImage(off,0,0,W,W);
+}
+const col=id=>getComputedStyle($(id)).color;
+function drawRec(){
+  const c=$('rec'),r=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r);}
+  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+  const ml=44,mr=12,gap=14,h=(H-gap-26)/2,x0=ml,x1=W-mr;
+  g.font='13px Literata, Georgia, serif';g.fillStyle=col('pm');g.strokeStyle=col('pr');g.lineWidth=1;
+  let lo=Infinity,hi=-Infinity;for(let k=0;k<bc;k++){const v=be[(bh-bc+k+NB)%NB];if(v<lo)lo=v;if(v>hi)hi=v;}
+  if(!(hi>lo)){lo=(isFinite(lo)?lo:-1)-0.05;hi=(isFinite(hi)?hi:1)+0.05;}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const strips=[{y:6,b:bm,lo:-1,hi:1,c:col('pp'),n:'m'},{y:6+h+gap,b:be,lo,hi,c:col('pc'),n:'e'}];
+  for(const s of strips){
+    const Y=v=>s.y+h-(v-s.lo)/(s.hi-s.lo)*h;
+    g.strokeStyle=col('pr');g.strokeRect(x0+.5,s.y+.5,x1-x0,h);
+    if(s.lo<0&&s.hi>0){g.beginPath();g.moveTo(x0,Y(0)+.5);g.lineTo(x1,Y(0)+.5);g.stroke();}
+    g.fillStyle=col('pk');g.fillText(s.n,8,s.y+h/2+4);g.fillStyle=col('pm');
+    g.fillText(fmt(s.hi,2),x0-40,s.y+11);g.fillText(fmt(s.lo,2),x0-40,s.y+h-2);
+    if(bc>1){g.strokeStyle=s.c;g.lineWidth=1.5;g.beginPath();
+      for(let k=0;k<bc;k++){const v=s.b[(bh-bc+k+NB)%NB],x=x0+(x1-x0)*(k+NB-bc)/(NB-1);k?g.lineTo(x,Y(v)):g.moveTo(x,Y(v));}
+      g.stroke();g.lineWidth=1;}
+  }
+  g.fillStyle=col('pm');g.textAlign='right';g.fillText('sweep '+total.toLocaleString(),x1,H-6);g.textAlign='left';g.fillText('← 1500 sweeps',x0,H-6);
+}
+function fmt(x,d){if(!isFinite(x))return '–';if(x===0)return '0';const a=Math.abs(x);return a>=1e-3&&a<1e5?x.toFixed(d??4):x.toExponential(2);}
+function readouts(){
+  const n=av.n,mm=n?av.m/n:NaN,ee=n?av.e/n:NaN;
+  $('o_sw').textContent=total.toLocaleString()+(st.alg==='wolff'?'; clusters '+sim.nc.toLocaleString():'');$('o_n').textContent=n.toLocaleString();
+  $('o_am').textContent=n?fmt(av.am/n):'–';$('o_m').textContent=n?fmt(mm):'–';
+  $('o_vm').textContent=n?fmt(Math.max(0,av.m2/n-mm*mm),6):'–';$('o_e').textContent=n?fmt(ee):'–';
+  $('o_ve').textContent=n?fmt(Math.max(0,av.e2/n-ee*ee),6):'–';
+  $('o_lastk').textContent=st.alg==='wolff'?'Now: m, e; last cluster':'Now: m, e';
+  $('o_now').textContent=fmt(sim.m(),3)+', '+fmt(sim.e(),3)+(st.alg==='wolff'?'; '+sim.last.toLocaleString()+' spins':'');
+}
+function ticks(lo,hi,n){const sp=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(sp))),f=sp/p,st2=(f<1.5?1:f<3?2:f<7?5:10)*p;const t=[];for(let v=Math.ceil(lo/st2)*st2;v<=hi+1e-12;v+=st2)t.push(+v.toFixed(12));return t;}
+function charts(){
+  const v=document.querySelector('input[name=sv]:checked').value,runs=st.runs.filter(r=>r.v===v&&r.pts.length);
+  const K=[[v==='T'?'am':'m',v==='T'?'⟨|m|⟩':'⟨m⟩'],['vm','⟨(m − ⟨m⟩)²⟩'],['e','⟨e⟩'],['ve','⟨(e − ⟨e⟩)²⟩']];
+  K.forEach(([k,title],ci)=>{
+    const s=$('c'+ci),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+    const ml=W<360?46:54,mr=10,mt=26,mb=26,iw=W-ml-mr,ih=H-mt-mb;
+    let out=`<text class="t" x="${ml}" y="16">${title}<tspan class="a"> against ${v}</tspan></text>`;
+    if(!runs.length){s.innerHTML=out+`<rect x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="none" stroke="var(--rule)"/><text x="${ml+iw/2}" y="${mt+ih/2}" text-anchor="middle">Run a schedule to fill this plot</text>`;return;}
+    let xl=Infinity,xh=-Infinity,yl=Infinity,yh=-Infinity;
+    runs.forEach(r=>r.pts.forEach(p=>{const x=p[v],y=p[k];xl=Math.min(xl,x);xh=Math.max(xh,x);yl=Math.min(yl,y);yh=Math.max(yh,y);}));
+    if(xh===xl){xl-=.5;xh+=.5;}if(yh===yl){yl-=Math.abs(yl)*.1+1e-3;yh+=Math.abs(yh)*.1+1e-3;}
+    const py=(yh-yl)*.08;yl-=py;yh+=py;if(k==='vm'||k==='ve'||k==='am')yl=Math.max(yl,0);
+    const X=x=>ml+(x-xl)/(xh-xl)*iw,Y=y=>mt+ih-(y-yl)/(yh-yl)*ih;
+    const xt=ticks(xl,xh,W<360?3:5),yt=ticks(yl,yh,4);
+    out+=yt.map(t=>`<line x1="${ml}" x2="${ml+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${+t.toPrecision(3)}</text>`).join('');
+    out+=xt.map(t=>`<text x="${X(t)}" y="${mt+ih+18}" text-anchor="middle">${+t.toPrecision(3)}</text>`).join('');
+    out+=`<line x1="${ml}" x2="${ml+iw}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--mute)"/>`;
+    runs.forEach(r=>{const pts=r.pts.map(p=>`${X(p[v]).toFixed(1)},${Y(p[k]).toFixed(1)}`);
+      out+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${r.c}" stroke-width="1.5"/>`+pts.map(q=>`<circle cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="2.6" fill="${r.c}"/>`).join('');});
+    s.innerHTML=out;
+  });
+  $('runs').innerHTML=runs.map((r,i)=>`<span><i style="background:${r.c}"></i>Run ${i+1}: L = ${r.L}, ${ALGN[r.alg]}, ${r.v==='T'?'H = '+fmt(r.H,2):'T = '+fmt(r.T,2)}, wait ${r.w}, average ${r.n}</span>`).join('');
+  writeCSV();
+}
+function writeCSV(){
+  const rows=['run,L,update,T,H,wait_sweeps,average_sweeps,mean_m,mean_abs_m,var_m,mean_e,var_e'];
+  st.runs.forEach((r,i)=>r.pts.forEach(p=>rows.push([i+1,r.L,r.alg,p.T,p.H,r.w,r.n,p.m,p.am,p.vm,p.e,p.ve].map(x=>typeof x==='number'?+x.toPrecision(8):x).join(','))));
+  $('csv').value=rows.join('\n');
+}
+
+// ---------- loop ----------
+function frame(){
+  if(st.running||sch){const t0=performance.now();
+    if(sch){do sweep();while(sch&&performance.now()-t0<22);progress();}
+    else{for(let k=0;k<st.spf;k++){sweep();if(performance.now()-t0>60)break;}}
+    draw();readouts();drawRec();}
+  requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+function num(el,lo,hi){const x=parseFloat(el.value);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):null;}
+$('Tr').addEventListener('input',e=>{st.T=+e.target.value;$('Tn').value=st.T;setParams();});
+$('Tn').addEventListener('change',e=>{const x=num(e.target,.01,1000);if(x!==null){st.T=x;setParams();}syncInputs();});
+$('Hr').addEventListener('input',e=>{st.H=+e.target.value;$('Hn').value=st.H;setParams();});
+$('Hn').addEventListener('change',e=>{const x=num(e.target,-100,100);if(x!==null){st.H=x;setParams();}syncInputs();});
+document.querySelectorAll('input[name=alg]').forEach(r=>r.addEventListener('change',e=>{st.alg=e.target.value;resetAvg();syncInputs();readouts();}));
+$('L').addEventListener('change',e=>{st.L=+e.target.value;sim.setSize(st.L);setParams();prepImg();newLattice();readouts();drawRec();});
+$('spf').addEventListener('change',e=>{st.spf=+e.target.value;});
+$('run').addEventListener('click',()=>{st.running=!st.running;syncInputs();});
+$('step').addEventListener('click',()=>{st.running=false;if(st.alg==='wolff'){sim.cluster();sample();push();}else sweep();draw();readouts();drawRec();syncInputs();});
+$('fr').addEventListener('click',()=>newLattice('random'));
+$('fu').addEventListener('click',()=>newLattice('up'));
+$('fd').addEventListener('click',()=>newLattice('down'));
+$('reset').addEventListener('click',()=>{resetAvg();readouts();});
+$('sf').addEventListener('submit',schedStart);
+$('s_stop').addEventListener('click',()=>{if(sch){const r=sch.run;sch=null;lock(false);$('s_prog').textContent='Stopped after '+r.pts.length+' points.';writeCSV();}});
+document.querySelectorAll('input[name=sv]').forEach(r=>r.addEventListener('change',e=>{
+  const T=e.target.value==='T';$('s_a').value=T?3.5:-0.3;$('s_b').value=T?1.5:0.3;$('s_d').value=T?0.1:0.02;$('s_w').value=T?300:20;$('s_m').value=T?1000:20;$('s_back').checked=!T;charts();}));
+$('clear').addEventListener('click',()=>{if(sch)return;st.runs=[];charts();$('s_prog').textContent='';});
+$('copy').addEventListener('click',()=>{writeCSV();const t=$('csv').value;
+  navigator.clipboard.writeText(t).then(()=>{$('s_prog').textContent='Copied '+(t.split('\n').length-1)+' rows.';},()=>{$('det').open=true;$('csv').select();$('s_prog').textContent='Copying was blocked here: the table is selected below.';});});
+const ro=new ResizeObserver(()=>{draw();drawRec();charts();});
+[lat,$('rec'),$('c0')].forEach(el=>ro.observe(el));
+
+function start(saved){
+  const has=!!(saved&&typeof saved==='object'&&Object.keys(saved).length);
+  if(has)Object.assign(st,saved);
+  if(!SIZES.includes(st.L))st.L=128;if(!SPF.includes(st.spf))st.spf=5;if(!ALGN[st.alg])st.alg='heat';if(!Array.isArray(st.runs))st.runs=[];
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!has)st.running=false;
+  sim=makeIsing((Date.now()^0x5bd1e995)>>>0);sim.setSize(st.L);setParams();prepImg();resetAvg();
+  for(let k=0;k<20;k++)sweep();resetAvg();
+  syncInputs();draw();readouts();drawRec();charts();requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>({T:st.T,H:st.H,alg:st.alg,L:st.L,spf:st.spf,running:st.running,runs:st.runs}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Molecular Dynamics Simulator</title>
+<meta name="claude:search" content="An interactive two-dimensional molecular dynamics simulation of Lennard-Jones atoms or an ideal gas. Four tabs follow one atom on its random walk, record impacts on a wall to measure pressure, watch momenta equilibrate from rest, and measure the pair distribution function of a gas, a liquid and a crystal. Data can be copied as CSV.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* Companion to ../ising: same type, colors and controls. The atoms are the large figure, the measurement sits below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ebf1);--mute:light-dark(#596070,#9ba2b3);--rule:light-dark(#d8dbe3,#2b313d);--panel:light-dark(#f3f4f7,#161a23);--car:light-dark(#c1121f,#ff5964);--pru:light-dark(#0b4f8a,#62aef0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 6px}
+h2{font-size:24px;line-height:1.1;font-weight:600;margin:0 0 4px}
+.lede,.note{color:var(--mute);margin:0;max-width:70ch}
+.top{padding-bottom:0}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.latwrap{position:relative;aspect-ratio:1;border:1px solid var(--rule);background:#10131a}
+#lat{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
+.side{display:grid;gap:14px}
+.ctl label,.lbl{display:block;font-weight:600;font-size:15px;margin-bottom:2px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--car);height:32px}
+input[type=number],select{font:16px/1.2 Literata,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:8px;width:100%;font-variant-numeric:tabular-nums}
+button{font:600 15px/1 Literata,Georgia,serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:0 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,.seg label:focus-within{outline:2px solid var(--pru);outline-offset:2px}
+button.go{background:var(--car);border-color:var(--car);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 auto}
+.seg{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:0}
+.seg legend{font-weight:600;font-size:15px;margin-bottom:2px;padding:0}
+.seg label{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--rule);margin-left:-1px;cursor:pointer;font-size:15px;white-space:nowrap}
+.seg label:first-of-type{border-radius:4px 0 0 4px;margin-left:0}
+.seg label:last-of-type{border-radius:0 4px 4px 0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.avg td{padding:5px 0;border-bottom:1px solid var(--rule)}
+.avg td+td{text-align:right;white-space:nowrap}
+.avg .k{color:var(--mute);font-size:14px}
+.fig{position:relative}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.rec{height:230px;border:1px solid var(--rule);background:var(--panel)}
+.sched{border-top:1px solid var(--rule)}
+.sgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:14px}
+form{display:grid;gap:12px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--car)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ch{height:230px}
+svg text{font:13px Literata,Georgia,serif;fill:var(--mute)}
+svg .t{fill:var(--ink);font-weight:600;font-size:14px}
+svg .a{fill:var(--mute);font-weight:400}
+.prog{font-size:15px;min-height:1.5em;font-variant-numeric:tabular-nums}
+.runs{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0;font-size:14px}
+.runs span{display:inline-flex;gap:6px;align-items:center}
+.runs i{width:18px;height:3px;display:inline-block}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:8px}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:32px}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:860px){.lab,.sgrid{grid-template-columns:minmax(0,1fr)}.latwrap{max-width:560px;width:100%}}
+@media(max-width:520px){.charts{grid-template-columns:minmax(0,1fr)}.rec{height:200px}}
+
+.latwrap{aspect-ratio:auto;background:var(--panel)}
+#box{display:block;width:100%;cursor:default}
+.tabs{margin-top:16px}
+.charts.one{grid-template-columns:minmax(0,1fr)}
+.charts.one .ch{height:340px}
+.charts.nine{grid-template-columns:repeat(3,minmax(0,1fr))}
+.charts.nine .ch{height:190px}
+.ch.sq{height:300px}.charts.walk .ch{height:300px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;margin:12px 0}
+.opts>div{flex:0 0 auto}.opts input[type=number]{width:8em}
+.msg{color:var(--ink);font-size:15px;margin:0;min-height:1.5em}
+[hidden]{display:none!important}
+@media(max-width:700px){.charts.nine{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Molecular dynamics</h1>
+<p class="lede">Atoms in a two-dimensional box, moved by Newton’s laws. Lengths are in units of σ, energies in ε and masses in m, with k<sub>B</sub> = 1, so time is in units of σ√(m/ε). Choose an exercise, then change anything you like. Every change starts a new run.</p>
+<fieldset class="seg tabs" id="tab"><legend>Exercise</legend>
+  <label><input type="radio" name="tab" value="walk" checked>2.4 Perfume walk</label>
+  <label><input type="radio" name="tab" value="press">3.4 Pressure</label>
+  <label><input type="radio" name="tab" value="equil">4.1 Equilibration</label>
+  <label><input type="radio" name="tab" value="pair">10.2 Pair distributions</label>
+</fieldset>
+</div></header>
+<main>
+<section class="band"><div class="wrap lab">
+  <div class="latwrap"><canvas id="box" aria-label="Atoms in the box"></canvas></div>
+  <div class="side">
+    <div id="preset" class="ctl"><span class="lbl">Start from</span><div class="btns">
+      <button data-p="gas">Gas</button><button data-p="liquid">Liquid</button><button data-p="crystal">Crystal</button></div></div>
+    <div class="row2">
+      <div><label class="lbl" for="N">Atoms N</label><input type="number" id="N" min="2" max="5000" step="1"></div>
+      <div><label class="lbl" for="rho">Density N/V</label><input type="number" id="rho" min="0.001" max="1.1" step="any"></div>
+    </div>
+    <div class="row2">
+      <div id="Tbox"><label class="lbl" for="T">Temperature T</label><input type="number" id="T" min="0.01" max="20" step="any"></div>
+      <div><label class="lbl" for="spf">Steps per draw</label><select id="spf"></select></div>
+    </div>
+    <fieldset class="seg"><legend>Atoms interact</legend>
+      <label><input type="radio" name="lj" value="1">Lennard–Jones</label><label><input type="radio" name="lj" value="0">Not at all (ideal gas)</label></fieldset>
+    <fieldset class="seg"><legend>Edges</legend>
+      <label><input type="radio" name="walls" value="0">Periodic</label><label><input type="radio" name="walls" value="1">Reflecting walls</label></fieldset>
+    <fieldset class="seg"><legend>Start</legend>
+      <label><input type="radio" name="start" value="rest">At rest</label><label><input type="radio" name="start" value="moving">Moving, at T</label><label><input type="radio" name="start" value="crystal">Crystal, at T</label></fieldset>
+    <fieldset class="seg" id="holdbox"><legend>While measuring, keep constant</legend>
+      <label><input type="radio" name="hold" value="0">Energy</label><label><input type="radio" name="hold" value="1">Temperature</label></fieldset>
+    <div class="btns"><button id="run" class="go">Pause</button><button id="step">One step</button><button id="again">New run</button></div>
+    <table class="avg"><tbody>
+      <tr><td class="k" id="o_phase"></td><td id="o_t"></td></tr>
+      <tr><td class="k">Box, time step</td><td id="o_box"></td></tr>
+      <tr><td>Kinetic energy per atom</td><td id="o_ke"></td></tr>
+      <tr><td>Potential energy per atom</td><td id="o_pe"></td></tr>
+      <tr><td>Total energy per atom</td><td id="o_e"></td></tr>
+    </tbody></table>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+</div></section>
+<section class="band sched"><div class="wrap">
+  <h2 id="mt"></h2><p class="note" id="mn"></p>
+  <div class="opts" id="opts"></div>
+  <div class="charts" id="charts"></div>
+  <div class="btns" style="max-width:460px;margin-top:14px"><button id="copy">Copy data as CSV</button><button id="reset">Restart the measurement</button></div>
+  <div class="prog" id="cp" aria-live="polite"></div>
+  <details id="det"><summary>Data (CSV)</summary><textarea id="csv" readonly aria-label="Measured data as CSV"></textarea></details>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="note">Atoms move by the velocity Verlet method. The Lennard–Jones energy 4(r<sup>−12</sup> − r<sup>−6</sup>) is cut off at r = 3 and shifted so that it is zero there. Temperature is held by giving each atom a new random velocity from the Maxwell distribution about once per unit of time. Runs that start moving hold the temperature this way while they prepare, and the clock starts when the measurement does.</p>
+</div></section>
+</main>
+<span class="probe"><b id="probe"></b></span>
+<script>
+{
+// CORE START
+// Two-dimensional molecular dynamics. Units: sigma = epsilon = m = kB = 1, so time is in sigma*sqrt(m/epsilon).
+const RC=3, SKIN=0.5, VC=4*(Math.pow(RC,-12)-Math.pow(RC,-6));
+const pairE=r=>{if(r>=RC)return 0;const i6=Math.pow(r,-6);return 4*(i6*i6-i6)-VC;};
+function rotl(v,k){return (v<<k)|(v>>>(32-k));}
+function makeRng(seed){
+  let x=seed>>>0;
+  const sm=()=>{x=(x+0x9E3779B9)>>>0;let z=x;z=Math.imul(z^(z>>>16),0x85EBCA6B);z=Math.imul(z^(z>>>13),0xC2B2AE35);return (z^(z>>>16))>>>0;};
+  let a=sm(),b=sm(),c=sm(),d=sm();if(!(a|b|c|d))a=1;
+  return function(){const r=Math.imul(rotl(Math.imul(b,5),7),9)>>>0;const t=b<<9;c^=a;d^=b;b^=c;a^=d;c^=t;d=rotl(d,11);return r*2.3283064365386963e-10;};
+}
+function makeMD(o,seed){
+  // o: N, rho, T, lj (bool), walls (bool), start 'rest' | 'moving' | 'crystal'
+  const U=makeRng(seed);
+  let spare=null;
+  const G=()=>{if(spare!==null){const g=spare;spare=null;return g;}const r=Math.sqrt(-2*Math.log(1-U())),t=2*Math.PI*U();spare=r*Math.sin(t);return r*Math.cos(t);};
+  const S={T:o.T,lj:o.lj,walls:o.walls,t:0,steps:0,pe:0,onHit:null,nu:0,rebuilds:0};
+  let N=o.N,Lx,Ly;
+  let crystal=o.start==='crystal';
+  if(!crystal&&o.lj&&o.rho>0.5){crystal=true;S.note='Too dense to place atoms at random, so this run starts from a crystal.';}
+  let nx,ny;
+  if(crystal){ // hexagonal rows along x; ny even so the rows match across the periodic edge
+    const h=Math.sqrt(3)/2;ny=Math.max(4,2*Math.round(Math.sqrt(N/h)/2));nx=Math.max(4,Math.round(N/ny));N=nx*ny;
+    const a=Math.sqrt(1/(h*o.rho));Lx=nx*a;Ly=ny*a*h;S.a=a;
+  }else Lx=Ly=Math.sqrt(N/o.rho);
+  S.N=N;S.Lx=Lx;S.Ly=Ly;S.V=Lx*Ly;
+  const x=S.x=new Float64Array(N),y=S.y=new Float64Array(N),ux=S.ux=new Float64Array(N),uy=S.uy=new Float64Array(N);
+  const vx=S.vx=new Float64Array(N),vy=S.vy=new Float64Array(N),fx=S.fx=new Float64Array(N),fy=S.fy=new Float64Array(N);
+  const per=!o.walls;
+  if(crystal){for(let j=0,k=0;j<ny;j++)for(let i=0;i<nx;i++,k++){x[k]=(i+0.25+0.5*(j&1))*S.a;y[k]=(j+0.5)*S.a*Math.sqrt(3)/2;}}
+  else{
+    const c=Math.max(1,Math.floor(Lx)),w=Lx/c,cell=new Map(); // reject overlaps closer than sigma
+    for(let k=0;k<N;k++){
+      for(let tries=0;;tries++){
+        const X=U()*Lx,Y=U()*Ly;let ok=true;
+        if(o.lj){const cx=Math.min(c-1,Math.floor(X/w)),cy=Math.min(c-1,Math.floor(Y/w));
+          for(let dy=-1;dy<=1&&ok;dy++)for(let dx=-1;dx<=1&&ok;dx++){
+            const q=cell.get(((cy+dy+c)%c)*c+(cx+dx+c)%c);if(q)for(const m of q){let ex=X-x[m],ey=Y-y[m];if(per){ex-=Lx*Math.round(ex/Lx);ey-=Ly*Math.round(ey/Ly);}if(ex*ex+ey*ey<1){ok=false;break;}}}
+          if(ok){const id=cy*c+cx;if(!cell.has(id))cell.set(id,[]);cell.get(id).push(k);}}
+        if(ok){x[k]=X;y[k]=Y;break;}
+        if(tries>200000)throw new Error('could not place atoms');
+      }}
+  }
+  ux.set(x);uy.set(y);
+  S.kinetic=()=>{let s=0;for(let i=0;i<N;i++)s+=vx[i]*vx[i]+vy[i]*vy[i];return s/2;};
+  S.zeroMomentum=()=>{let a=0,b=0;for(let i=0;i<N;i++){a+=vx[i];b+=vy[i];}a/=N;b/=N;for(let i=0;i<N;i++){vx[i]-=a;vy[i]-=b;}};
+  // Maxwell velocities, zero total momentum, kinetic energy exactly N T
+  S.thermalize=T=>{for(let i=0;i<N;i++){vx[i]=G();vy[i]=G();}S.zeroMomentum();S.rescale(T);};
+  S.rescale=T=>{const k=Math.sqrt(N*T/S.kinetic());for(let i=0;i<N;i++){vx[i]*=k;vy[i]*=k;}};
+  if(o.start!=='rest')S.thermalize(o.T);
+  S.dt=o.dt||(o.lj?0.005/Math.sqrt(Math.max(1,o.T)):0.02/Math.sqrt(Math.max(1,o.T)));
+
+  // neighbor list with a skin, rebuilt when an atom has moved half the skin
+  let list=new Int32Array(64*N),start=new Int32Array(N+1);const rx=new Float64Array(N),ry=new Float64Array(N);
+  function build(){
+    S.rebuilds++;const R=RC+SKIN,R2=R*R;let n=0;
+    const push=j=>{if(n===list.length){const b=new Int32Array(2*n);b.set(list);list=b;}list[n++]=j;};
+    const near=(i,j)=>{let dx=x[i]-x[j],dy=y[i]-y[j];if(per){dx-=Lx*Math.round(dx/Lx);dy-=Ly*Math.round(dy/Ly);}return dx*dx+dy*dy<R2;};
+    const cx=Math.floor(Lx/R),cy=Math.floor(Ly/R);
+    if(cx<3||cy<3){for(let i=0;i<N;i++){start[i]=n;for(let j=i+1;j<N;j++)if(near(i,j))push(j);}}
+    else{
+      const head=new Int32Array(cx*cy).fill(-1),next=new Int32Array(N),ci=new Int32Array(N),cj=new Int32Array(N);
+      for(let i=0;i<N;i++){const a=Math.min(cx-1,Math.floor(x[i]/Lx*cx)),b=Math.min(cy-1,Math.floor(y[i]/Ly*cy));ci[i]=a;cj[i]=b;next[i]=head[b*cx+a];head[b*cx+a]=i;}
+      for(let i=0;i<N;i++){start[i]=n;for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){let a=ci[i]+p,b=cj[i]+q;
+        if(per){a=(a+cx)%cx;b=(b+cy)%cy;}else if(a<0||b<0||a>=cx||b>=cy)continue;
+        for(let j=head[b*cx+a];j>=0;j=next[j])if(j>i&&near(i,j))push(j);}}
+    }
+    start[N]=n;rx.set(ux);ry.set(uy);
+  }
+  S.forces=function(){
+    fx.fill(0);fy.fill(0);S.pe=0;if(!o.lj)return;
+    let far=S.rebuilds===0;const m2=SKIN*SKIN/4;
+    for(let i=0;i<N&&!far;i++){const a=ux[i]-rx[i],b=uy[i]-ry[i];if(a*a+b*b>m2)far=true;}
+    if(far)build();
+    let pe=0;const R2=RC*RC,hx=Lx/2,hy=Ly/2;
+    for(let i=0;i<N;i++){let ax=0,ay=0;const xi=x[i],yi=y[i];
+      for(let k=start[i],e=start[i+1];k<e;k++){const j=list[k];let dx=xi-x[j],dy=yi-y[j];
+        if(per){if(dx>hx)dx-=Lx;else if(dx<-hx)dx+=Lx;if(dy>hy)dy-=Ly;else if(dy<-hy)dy+=Ly;}
+        const r2=dx*dx+dy*dy;if(r2<R2){const i2=1/r2,i6=i2*i2*i2,f=24*i6*(2*i6-1)*i2;pe+=4*i6*(i6-1)-VC;
+          ax+=f*dx;ay+=f*dy;fx[j]-=f*dx;fy[j]-=f*dy;}}
+      fx[i]+=ax;fy[i]+=ay;}
+    S.pe=pe;
+  };
+  // velocity Verlet. nu > 0 holds the temperature: each atom gets a new Maxwell velocity at rate nu (Andersen)
+  S.step=function(){
+    const dt=S.dt,h=dt/2;
+    for(let i=0;i<N;i++){
+      vx[i]+=h*fx[i];vy[i]+=h*fy[i];const dx=dt*vx[i],dy=dt*vy[i];
+      x[i]+=dx;y[i]+=dy;ux[i]+=dx;uy[i]+=dy;
+      if(per){if(x[i]>=Lx)x[i]-=Lx;else if(x[i]<0)x[i]+=Lx;if(y[i]>=Ly)y[i]-=Ly;else if(y[i]<0)y[i]+=Ly;}
+      else{
+        if(x[i]>Lx){if(S.onHit)S.onHit(2*vx[i]);x[i]=2*Lx-x[i];vx[i]=-vx[i];ux[i]=x[i];}else if(x[i]<0){x[i]=-x[i];vx[i]=-vx[i];ux[i]=x[i];}
+        if(y[i]>Ly){y[i]=2*Ly-y[i];vy[i]=-vy[i];uy[i]=y[i];}else if(y[i]<0){y[i]=-y[i];vy[i]=-vy[i];uy[i]=y[i];}
+      }
+    }
+    S.forces();
+    for(let i=0;i<N;i++){vx[i]+=h*fx[i];vy[i]+=h*fy[i];}
+    if(S.nu>0){const p=S.nu*dt,s=Math.sqrt(S.T);for(let i=0;i<N;i++)if(U()<p){vx[i]=s*G();vy[i]=s*G();}}
+    S.t+=dt;S.steps++;
+  };
+  // add the distances of all pairs closer than rmax to the histogram h (bin width dr)
+  S.pairs=function(h,dr,rmax){
+    const R2=rmax*rmax;
+    for(let i=0;i<N;i++){const xi=x[i],yi=y[i];for(let j=i+1;j<N;j++){let dx=xi-x[j],dy=yi-y[j];
+      if(per){dx-=Lx*Math.round(dx/Lx);dy-=Ly*Math.round(dy/Ly);}
+      const r2=dx*dx+dy*dy;if(r2<R2)h[Math.floor(Math.sqrt(r2)/dr)]++;}}
+  };
+  S.forces();
+  return S;
+}
+// g(r) in two dimensions from a pair histogram summed over n snapshots
+const gOfR=(h,n,S,dr)=>Array.from(h,(c,k)=>2*S.V*c/(n*S.N*S.N*Math.PI*dr*dr*(2*k+1)));
+// CORE END
+
+const $=id=>document.getElementById(id),radio=n=>document.querySelector(`input[name=${n}]:checked`).value,setRadio=(n,v)=>{document.querySelector(`input[name=${n}][value="${v}"]`).checked=true;};
+const COL=['var(--car)','var(--pru)','#2a9d8f','#b7791f','#6a4c93'];
+const BASE={
+  walk:{N:400,rho:.05,T:1,lj:1,walls:0,start:'moving',hold:0,spf:20,prep:30},
+  press:{N:2000,rho:.1,T:1,lj:0,walls:1,start:'moving',hold:0,spf:20,prep:0},
+  equil:{N:400,rho:.2,T:1,lj:1,walls:0,start:'rest',hold:0,spf:20,prep:0},
+  pair:{N:400,rho:.05,T:.5,lj:1,walls:0,start:'moving',hold:1,spf:50,prep:50}};
+const STATES={gas:{rho:.05,T:.5,start:'moving'},liquid:{rho:.75,T:.5,start:'moving'},crystal:{rho:.93,T:.1,start:'crystal'}};
+const SPF=[1,2,5,10,20,50,100,200];
+$('spf').innerHTML=SPF.map(v=>`<option>${v}</option>`).join('');
+let tab='walk',P,S,M,running=true,kept=[],opt={bw:.25,tg:'',rmax:4,theory:false,cut:1.5};
+const fmt=(x,d=3)=>!Number.isFinite(x)?'–':x===0?'0':Math.abs(x)>=1e-3&&Math.abs(x)<1e5?x.toFixed(d):x.toExponential(2);
+
+// ---------- measurements: each has start(), sample() after every step, draw(), csv() ----------
+const W=5; // tagged atoms in the perfume walk; atom 0 is the perfume
+function makeWalk(){
+  const x0=S.ux.slice(),y0=S.uy.slice(),t0=S.t,rows=[];let every=Math.max(1,Math.round(.05/S.dt)),k=0;
+  const rec=()=>{const r=[S.t-t0];let s=0;for(let i=0;i<S.N;i++){const a=S.ux[i]-x0[i],b=S.uy[i]-y0[i];s+=a*a+b*b;if(i<W)r.push(a,b);}while(r.length<2*W+1)r.push(NaN,NaN);r.push(s/S.N);rows.push(r);};
+  rec();
+  return {sample(){if(++k%every===0){rec();if(rows.length>=3000){for(let i=0;2*i<rows.length;i++)rows[i]=rows[2*i];rows.length=Math.ceil(rows.length/2);every*=2;k=0;}}},
+    draw(){const t=r=>r[0];
+      plot('c0',{title:'x of the perfume atom',xl:'t',s:[{p:rows.map(r=>[t(r),r[1]]),c:COL[0]}]});
+      plot('c1',{title:'Path of the perfume atom: y',xl:'x',equal:true,s:[{p:rows.map(r=>[r[1],r[2]]),c:COL[0]}]});
+      plot('c2',{title:'r² of five atoms',xl:'t',y0:true,s:COL.map((c,i)=>({c,p:rows.map(r=>[t(r),r[1+2*i]**2+r[2+2*i]**2])}))});
+      plot('c3',{title:'⟨r²⟩, average over all atoms',xl:'t',y0:true,s:[{p:rows.map(r=>[t(r),r[2*W+1]]),c:'var(--pru)'}]});},
+    csv(){return ['t,'+Array.from({length:W},(_,i)=>i?`x${i+1},y${i+1}`:'x_perfume,y_perfume').join(',')+',mean_r2'].concat(rows.map(r=>r.map(v=>+v.toPrecision(7)).join(',')));}};
+}
+function makePress(){
+  const w=opt.bw,h=new Float64Array(400),t0=S.t;let n=0,sum=0;
+  S.onHit=d=>{n++;sum+=d;const k=Math.floor(d/w);if(k<400)h[k]++;};
+  return {sample(){},draw(){const m=Math.max(8,h.findLastIndex(v=>v>0)+1);
+      plot('c0',{title:'Impacts on the red wall',xl:'momentum transfer Δp, bin width '+w,y0:true,bars:Array.from(h.slice(0,m)),bw:w});
+      $('pinfo').textContent=`Measuring time Δt = ${fmt(S.t-t0,2)}. Wall length ${fmt(S.Ly,3)}, box area V = ${fmt(S.V,1)}. Impacts: ${n.toLocaleString()}. Sum of Δp over all impacts: ${fmt(sum,1)}.`;},
+    csv(){const m=h.findLastIndex(v=>v>0)+1;return [`# N=${S.N} V=${S.V.toPrecision(7)} wall_length=${S.Ly.toPrecision(7)} dt_measure=${(S.t-t0).toPrecision(7)} sum_dp=${sum.toPrecision(7)}`,'dp_low,dp_high,impacts'].concat(Array.from(h.slice(0,m),(v,k)=>[+(k*w).toFixed(6),+((k+1)*w).toFixed(6),v].join(',')));}};
+}
+const NW=9,EB=.1,EM=40; // histogram windows of 1, 4, 16, ... steps; momentum bins of 0.1 from -4 to 4
+function makeEquil(){
+  const h=Array.from({length:NW},()=>new Float64Array(2*EM)),c=new Float64Array(NW);let w=0,k=0;
+  const from=i=>(4**i-1)/3;
+  return {sample(){if(w>=NW)return;const every=Math.max(1,4**(w-3));
+      if(k%every===0){for(let i=0;i<S.N;i++){for(const v of [S.vx[i],S.vy[i]]){const b=Math.floor(v/EB)+EM;c[w]++;if(b>=0&&b<2*EM)h[w][b]++;}}}
+      if(++k===4**w){w++;k=0;if(w===NW)say('All nine graphs are complete. Press New run for another start.');}},
+    draw(){const T=parseFloat(opt.tg);
+      for(let i=0;i<NW;i++)plot('c'+i,{title:`t = ${fmt(from(i)*S.dt,i<3?2:1)} to ${fmt(from(i+1)*S.dt,i<3?2:1)}`,xl:'p',y0:true,x:[-4,4],small:true,bars:c[i]?Array.from(h[i],v=>v/c[i]/EB):[],bw:EB,b0:-4,
+        s:T>0&&c[i]?[{c:COL[0],p:Array.from({length:161},(_,q)=>{const p=-4+q*.05;return [p,Math.exp(-p*p/2/T)/Math.sqrt(2*Math.PI*T)];})}]:[]});},
+    csv(){return ['p_center,'+h.map((_,i)=>`steps_${from(i)+1}_to_${from(i+1)}`).join(',')].concat(Array.from({length:2*EM},(_,b)=>[+(-4+(b+.5)*EB).toFixed(4)].concat(h.map((q,i)=>c[i]?+(q[b]/c[i]/EB).toPrecision(6):'')).join(',')));}};
+}
+const DR=.02;
+function makePair(){
+  const rm=Math.min(opt.rmax,Math.min(S.Lx,S.Ly)/2),nb=Math.floor(rm/DR+1e-9),h=new Float64Array(nb+1),every=Math.max(1,Math.round(.1/S.dt));let n=0,k=0;
+  if(rm<opt.rmax)say('The box is small, so g(r) stops at half its width.');
+  const g=()=>gOfR(h,Math.max(n,1),S,DR).slice(0,nb);
+  return {g,label:()=>`N/V = ${fmt(S.N/S.V,3)}, T = ${P.T}`,
+    sample(){if(++k%every===0){S.pairs(h,DR,nb*DR);n++;}},
+    draw(){const v=g(),pts=v.map((q,i)=>[(i+.5)*DR,q]),s=kept.map((q,i)=>({c:COL[(i+1)%5],p:q.p}));
+      if(n)s.push({c:COL[0],p:pts});if(opt.theory)s.push({c:'var(--ink)',dash:true,p:Array.from({length:Math.round((nb*DR-.8)/.01)},(_,i)=>{const r=.8+i*.01;return [r,Math.exp(-pairE(r)/P.T)];})});
+      plot('c0',{title:'g(r)',xl:'r',y0:true,x:[0,nb*DR],s,hover:true});
+      let z=0;for(let i=0;i<nb&&(i+.5)*DR<opt.cut;i++)z+=h[i];
+      $('pinfo').textContent=`Snapshots averaged: ${n.toLocaleString()}. Mean number of neighbors closer than r = ${opt.cut}: ${n?fmt(2*z/n/S.N,2):'–'}.`;
+      $('legend').innerHTML=[`<span><i style="background:${COL[0]}"></i>This run: ${this.label()}</span>`].concat(kept.map((q,i)=>`<span><i style="background:${COL[(i+1)%5]}"></i>Kept: ${q.l}</span>`),opt.theory?['<span><i style="background:var(--ink)"></i>exp(−E(r)/T)</span>']:[]).join('');},
+    csv(){return [`# N=${S.N} V=${S.V.toPrecision(7)} T=${P.T} snapshots=${n}`,'r,pairs_per_snapshot,g'].concat(g().map((q,i)=>[+((i+.5)*DR).toFixed(4),n?+(h[i]/n).toPrecision(6):'',+q.toPrecision(6)].join(',')));}};
+}
+const TABS={
+  walk:{make:makeWalk,cls:'charts walk',n:4,t:'The walk',d:'The red atom is the perfume. Its path is unfolded: when it leaves through one edge and returns through the opposite one, x and y carry on without a jump. Distances are measured from where each atom was when the measurement began, and the total momentum is zero.',o:''},
+  press:{make:makePress,cls:'charts one',n:1,t:'Impacts on a wall',d:'The red wall on the right records the momentum transfer Δp of every atom that hits it. Atoms in an ideal gas never change speed, so a few fast atoms make the right end of the histogram uneven. More atoms smooth it.',
+    o:'<div><label class="lbl" for="bw">Bin width</label><input type="number" id="bw" min="0.02" max="2" step="any"></div><p class="note" id="pinfo" style="flex:1 1 20em"></p>'},
+  equil:{make:makeEquil,cls:'charts nine',n:NW,t:'Momentum components',d:'Each graph averages over an interval four times as long as the one before, starting with the first time step. The histograms pool the x and y components of every atom and are normalized as probability densities.',
+    o:'<div><label class="lbl" for="tg">Draw Eq. (4.10) with T =</label><input type="number" id="tg" min="0.01" max="20" step="any" placeholder="your estimate"></div>'},
+  pair:{make:makePair,cls:'charts one',n:1,t:'Pair distribution function',d:'g(r) compares the number of pairs a distance r apart with the number in an ideal gas of the same density. Point at the graph to read values.',
+    o:'<div><label class="lbl" for="rmax">Largest r</label><select id="rmax"><option>4</option><option>6</option><option>10</option></select></div><div><label class="lbl" for="cut">Count neighbors within</label><input type="number" id="cut" min="0.5" max="4" step="any"></div><label class="chk"><input type="checkbox" id="theory">Draw exp(−E(r)/T)</label><div class="btns"><button id="keep">Keep this curve</button><button id="drop">Clear kept curves</button></div><p class="note" id="pinfo" style="flex:1 1 100%"></p><div class="runs" id="legend" style="margin:0"></div>'}};
+
+// ---------- drawing ----------
+function ticks(lo,hi,n){const sp=(hi-lo)/n,p=10**Math.floor(Math.log10(sp)),f=sp/p,q=(f<1.5?1:f<3?2:f<7?5:10)*p,t=[];for(let v=Math.ceil(lo/q-1e-9)*q;v<=hi+1e-9*q;v+=q)t.push(+v.toFixed(12));return t;}
+const HOV={};
+function plot(id,o){
+  const s=$(id),w=s.clientWidth,H=s.clientHeight;if(!w)return;
+  const ml=o.small?42:54,mr=12,mt=26,mb=o.small?34:40,iw=w-ml-mr,ih=H-mt-mb,ser=o.s||[],bars=o.bars||[],b0=o.b0||0;
+  let xl=Infinity,xh=-Infinity,yl=Infinity,yh=-Infinity;
+  for(const q of ser)for(const [x,y] of q.p){if(!Number.isFinite(y))continue;if(x<xl)xl=x;if(x>xh)xh=x;if(y<yl)yl=y;if(y>yh)yh=y;}
+  if(bars.length){xl=Math.min(xl,b0);xh=Math.max(xh,b0+bars.length*o.bw);yl=0;for(const v of bars)if(v>yh)yh=v;}
+  if(o.x)[xl,xh]=o.x;if(!(xh>xl)){xl=0;xh=1;}if(!(yh>yl)){yl=Number.isFinite(yl)?yl-.5:0;yh=yl+1;}
+  const pad=(yh-yl)*.06;yh+=pad;yl=o.y0?0:yl-pad;
+  if(o.equal){const px=(xh-xl)*.05;xl-=px;xh+=px;const k=Math.max((xh-xl)/iw,(yh-yl)/ih),cx=(xl+xh)/2,cy=(yl+yh)/2;xl=cx-k*iw/2;xh=cx+k*iw/2;yl=cy-k*ih/2;yh=cy+k*ih/2;}
+  const X=x=>ml+(x-xl)/(xh-xl)*iw,Y=y=>mt+ih-(y-yl)/(yh-yl)*ih;
+  let out=`<text class="t" x="${ml}" y="16">${o.title}</text>`;
+  out+=ticks(yl,yh,o.small?3:4).map(t=>`<line x1="${ml}" x2="${ml+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${+t.toPrecision(3)}</text>`).join('');
+  out+=ticks(xl,xh,o.small||w<360?4:8).map(t=>`<text x="${X(t)}" y="${mt+ih+16}" text-anchor="middle">${+t.toPrecision(4)}</text>`).join('');
+  out+=`<text x="${ml+iw/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><line x1="${ml}" x2="${ml+iw}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--mute)"/>`;
+  if(bars.length){let d=`M${X(b0)},${Y(0)}`;bars.forEach((v,k)=>{d+=`V${Y(v).toFixed(1)}H${X(b0+(k+1)*o.bw).toFixed(1)}`;});out+=`<path d="${d}V${Y(0)}Z" fill="var(--pru)" fill-opacity=".3" stroke="var(--pru)"/>`;}
+  for(const q of ser)out+=`<polyline points="${q.p.filter(p=>Number.isFinite(p[1])).map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${q.c}" stroke-width="1.5" stroke-linejoin="round"${q.dash?' stroke-dasharray="5 4"':''}/>`;
+  if(o.hover){HOV[id]={X,Y,xl,xh,ml,iw,mt,ih,pts:ser.find(q=>q.c===COL[0])?.p};out+='<g class="hv"></g>';}
+  s.innerHTML=out;if(o.hover)hover(id);
+}
+let mx=null;
+function hover(id){const h=HOV[id],g=$(id)?.querySelector('.hv');if(!g||!h)return;if(mx===null||!h.pts){g.innerHTML='';return;}
+  const x=h.xl+(mx-h.ml)/h.iw*(h.xh-h.xl);let b=null;for(const p of h.pts)if(!b||Math.abs(p[0]-x)<Math.abs(b[0]-x))b=p;
+  if(!b||mx<h.ml||mx>h.ml+h.iw){g.innerHTML='';return;}const right=mx>h.ml+h.iw*.75;
+  g.innerHTML=`<line x1="${h.X(b[0])}" x2="${h.X(b[0])}" y1="${h.mt}" y2="${h.mt+h.ih}" stroke="var(--mute)"/><circle cx="${h.X(b[0])}" cy="${h.Y(b[1])}" r="4" fill="${COL[0]}"/><text class="t" x="${h.X(b[0])+(right?-8:8)}" y="${h.mt+14}" text-anchor="${right?'end':'start'}">r = ${b[0].toFixed(2)}, g = ${b[1].toFixed(2)}</text>`;}
+let trail=[];
+const probe=v=>{const e=$('probe');e.style.color=`var(${v})`;return getComputedStyle(e).color;};
+function drawBox(){
+  const c=$('box'),r=window.devicePixelRatio||1,w=c.clientWidth;if(!w)return;const h=w*S.Ly/S.Lx,Wp=Math.round(w*r),Hp=Math.round(h*r);
+  if(c.width!==Wp||c.height!==Hp){c.width=Wp;c.height=Hp;}
+  const g=c.getContext('2d'),k=w/S.Lx;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+  const rad=S.lj?Math.max(1.3,k*.5):1.6,ink=probe('--pru'),car=probe('--car');
+  g.fillStyle=ink;g.beginPath();for(let i=tab==='walk'?1:0;i<S.N;i++){const X=S.x[i]*k,Y=h-S.y[i]*k;g.moveTo(X+rad,Y);g.arc(X,Y,rad,0,7);}g.fill();
+  if(tab==='walk'){g.strokeStyle=car;g.lineWidth=1.2;g.beginPath();for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];if(Math.abs(a[0]-b[0])<S.Lx/2&&Math.abs(a[1]-b[1])<S.Ly/2){g.moveTo(a[0]*k,h-a[1]*k);g.lineTo(b[0]*k,h-b[1]*k);}}g.stroke();
+    g.fillStyle=car;g.beginPath();g.arc(S.x[0]*k,h-S.y[0]*k,Math.max(4,rad),0,7);g.fill();}
+  if(S.walls){g.strokeStyle=probe('--ink');g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);if(tab==='press'){g.strokeStyle=car;g.lineWidth=5;g.beginPath();g.moveTo(w-2.5,0);g.lineTo(w-2.5,h);g.stroke();}}
+}
+function readouts(){
+  const k=S.kinetic()/S.N,p=S.pe/S.N;
+  $('o_phase').textContent=M?'Time since the measurement began':'Preparing at temperature T, time left';
+  $('o_t').textContent=fmt(M?S.t-M.t0:prep-S.t,2);$('o_box').textContent=`${fmt(S.Lx,2)} × ${fmt(S.Ly,2)}, ${fmt(S.dt,4)}`;
+  $('o_ke').textContent=fmt(k,4);$('o_pe').textContent=S.lj?fmt(p,4):'0';$('o_e').textContent=fmt(k+p,4);
+}
+const say=t=>{$('msg').textContent=t;};
+
+// ---------- runs ----------
+let prep=0;
+function newRun(){
+  say('');P.N=Math.round(P.N);let small='';
+  // with periodic edges an atom must not reach its own image, so keep the box at least 8 wide (cutoff 3)
+  if(+P.lj&&!+P.walls&&P.N<64*P.rho){P.N=Math.ceil(64*P.rho);sync();small=`This density needs at least ${P.N} atoms, so that no atom interacts with its own periodic image.`;}
+  try{S=makeMD({N:P.N,rho:P.rho,T:P.T,lj:!!+P.lj,walls:!!+P.walls,start:P.start},(Math.random()*4294967296)>>>0);}
+  catch(e){say('These atoms could not be placed without overlaps. Lower the density.');P={...BASE[tab]};sync();return newRun();}
+  if(small)say(small);else if(S.note)say(S.note);else if(S.N!==P.N&&P.start==='crystal')say(`A crystal that fits the box needs ${S.N} atoms.`);
+  prep=P.start==='rest'||!S.lj?0:BASE[tab].prep||20;M=null;trail=[];
+  if(prep){S.nu=1;}else begin();
+  $('charts').querySelectorAll('svg').forEach(s=>{s.innerHTML='';});if(!M)waiting();
+  draw(true);
+}
+function begin(){
+  if(+P.hold){S.nu=1;}else{S.nu=0;if(prep&&!S.walls){S.zeroMomentum();S.rescale(P.T);}}
+  S.onHit=null;M=TABS[tab].make();M.t0=S.t;trail=[];
+}
+function waiting(){for(let i=0;i<TABS[tab].n;i++)plot('c'+i,{title:'Preparing the run',xl:'',s:[]});if($('pinfo'))$('pinfo').textContent='';if($('legend'))$('legend').innerHTML='';}
+let trk=0;
+function advance(){S.step();if(!M){if(S.t>=prep-1e-9)begin();return;}
+  M.sample();if(tab==='walk'&&++trk%10===0){trail.push([S.x[0],S.y[0]]);if(trail.length>4000)trail.shift();}}
+let last=0;
+function draw(force){drawBox();readouts();const n=performance.now();if(M&&(force||n-last>250)){last=n;M.draw();}}
+function frame(){if(running){const t0=performance.now();for(let k=0;k<P.spf;k++){advance();if(performance.now()-t0>40)break;}draw();}requestAnimationFrame(frame);}
+
+// ---------- controls ----------
+function sync(){['N','rho','T'].forEach(k=>{$(k).value=P[k];});$('spf').value=P.spf;['lj','walls','start','hold'].forEach(k=>setRadio(k,P[k]));
+  $('Tbox').hidden=P.start==='rest'&&!+P.hold;$('preset').hidden=tab!=='pair';$('run').textContent=running?'Pause':'Run';}
+function setTab(t){
+  tab=t;P={...BASE[t]};const q=TABS[t];$('mt').textContent=q.t;$('mn').textContent=q.d;$('opts').innerHTML=q.o;$('charts').className=q.cls;
+  $('charts').innerHTML=Array.from({length:q.n},(_,i)=>`<div class="fig ch"><svg id="c${i}" role="img" aria-label="${q.t}"></svg></div>`).join('');
+  for(const k of ['bw','tg','rmax','cut'])if($(k)){$(k).value=opt[k];$(k).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(k==='tg')opt.tg=v>0?v:'';else if(v>=+(e.target.min||0)&&v<=+(e.target.max||99))opt[k]=v;e.target.value=opt[k];if(M){if(k==='bw'||k==='rmax')begin();draw(true);}});}
+  if(t==='pair'){$('theory').checked=opt.theory;$('theory').addEventListener('change',e=>{opt.theory=e.target.checked;if(M)draw(true);});
+    $('keep').addEventListener('click',()=>{if(!M)return;kept.push({l:M.label(),p:M.g().map((v,i)=>[(i+.5)*DR,v])});if(kept.length>4)kept.shift();draw(true);});
+    $('drop').addEventListener('click',()=>{kept=[];if(M)draw(true);});
+    $('c0').addEventListener('pointermove',e=>{mx=e.clientX-$('c0').getBoundingClientRect().left;hover('c0');});$('c0').addEventListener('pointerleave',()=>{mx=null;hover('c0');});}
+  $('csv').value='';$('cp').textContent='';sync();newRun();
+}
+document.querySelectorAll('input[name=tab]').forEach(r=>r.addEventListener('change',e=>setTab(e.target.value)));
+[['N',2,5000],['rho',.001,1.1],['T',.01,20]].forEach(([k,lo,hi])=>$(k).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)){P[k]=Math.min(hi,Math.max(lo,v));sync();newRun();}else sync();}));
+['lj','walls','start','hold'].forEach(k=>document.querySelectorAll(`input[name=${k}]`).forEach(r=>r.addEventListener('change',e=>{P[k]=e.target.value;sync();newRun();})));
+$('spf').addEventListener('change',e=>{P.spf=+e.target.value;});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{Object.assign(P,STATES[b.dataset.p],{lj:1,walls:0,hold:1});sync();newRun();}));
+$('run').addEventListener('click',()=>{running=!running;sync();});
+$('step').addEventListener('click',()=>{running=false;sync();advance();draw(true);});
+$('again').addEventListener('click',newRun);
+$('reset').addEventListener('click',()=>{if(tab==='equil')newRun();else if(M){begin();draw(true);}});
+const fill=()=>{$('csv').value=M?M.csv().join('\n'):'';};
+$('det').addEventListener('toggle',fill);
+$('copy').addEventListener('click',()=>{fill();const t=$('csv').value;if(!t){$('cp').textContent='Nothing measured yet.';return;}
+  navigator.clipboard.writeText(t).then(()=>{$('cp').textContent=`Copied ${t.split('\n').length} lines.`;},()=>{$('det').open=true;$('csv').select();$('cp').textContent='Copying was blocked here. The data are selected below.';});});
+new ResizeObserver(()=>{if(S){drawBox();if(M)M.draw();else waiting();}}).observe($('charts'));
+// Open an exercise directly with #walk, #press, #equil or #pair. For tests, #exercise=pair&state=liquid&skip=20000 also runs steps first.
+function boot(saved){
+  const h=new URLSearchParams(location.hash.slice(1)),name=location.hash.slice(1),old=saved&&TABS[saved.tab];
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)running=false;
+  if(old)running=saved.running;
+  const t=old?saved.tab:TABS[name]?name:TABS[h.get('exercise')]?h.get('exercise'):'walk';setRadio('tab',t);setTab(t);
+  if(old||STATES[h.get('state')]){Object.assign(P,old?saved.P:STATES[h.get('state')]);sync();newRun();}
+  for(let i=0,n=Math.min(200000,+h.get('skip')||0);i<n;i++)advance();
+  draw(true);requestAnimationFrame(frame);
+}
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS[t]&&t!==tab){setRadio('tab',t);setTab(t);}});
+window.claude?.hot?.snapshot?.(()=>({tab,P,running}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
