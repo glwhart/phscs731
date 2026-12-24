@@ -1,0 +1,12 @@
+# Physics 731 homework notebooks
+
+Starter notebooks for BYU's graduate statistical mechanics course. The exercise numbers are from Sethna, *Entropy, Order Parameters, and Complexity*, 2nd ed. Each notebook comes in Python and in Julia. Use whichever you prefer.
+
+The links open a notebook in Google Colab. To keep your work, choose File → Save a copy in Drive.
+
+| HW | Exercise | Open in Colab |
+|---|---|---|
+| 1 | 1.3, waiting time paradox | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw01-waiting-times-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw01-waiting-times-julia.ipynb) |
+| 2 | 1.6, random matrix theory | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw02-random-matrices-julia.ipynb) |
+| 4 | 1.13, the birthday problem | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw04-birthdays-julia.ipynb) |
+| 6 | 2.5, generating random walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-julia.ipynb) |
