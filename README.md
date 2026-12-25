@@ -12,6 +12,7 @@ The links open a notebook in Google Colab. To keep your work, choose File → Sa
 | 6 | 2.5, generating random walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw06-random-walks-julia.ipynb) |
 | 8 | 2.10, polymers and self-avoiding walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-julia.ipynb) |
 | 9 | 2.13, building a percolation network | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-julia.ipynb) |
+| 17 | 3.12, solving the pendulum | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw17-pendulum-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw17-pendulum-julia.ipynb) |
 
 ## Simulations
 
