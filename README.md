@@ -13,6 +13,10 @@ The links open a notebook in Google Colab. To keep your work, choose File → Sa
 | 8 | 2.10, polymers and self-avoiding walks | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw08-self-avoiding-walks-julia.ipynb) |
 | 9 | 2.13, building a percolation network | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw09-percolation-julia.ipynb) |
 | 17 | 3.12, solving the pendulum | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw17-pendulum-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw17-pendulum-julia.ipynb) |
+| 24 | 5.9, chaos and the Lyapunov exponent | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw24-chaos-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw24-chaos-julia.ipynb) |
+| 31 | heat bath (not from Sethna) | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw31-heat-bath-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw31-heat-bath-julia.ipynb) |
+| 39 | 5.16, fractal dimensions | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw39-fractal-dimensions-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw39-fractal-dimensions-julia.ipynb) |
+| 44 | 6.25, epidemics and zombies | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw44-zombies-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw44-zombies-julia.ipynb) |
 
 ## Simulations
 
