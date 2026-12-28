@@ -17,6 +17,10 @@ The links open a notebook in Google Colab. To keep your work, choose File → Sa
 | 31 | heat bath (not from Sethna) | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw31-heat-bath-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw31-heat-bath-julia.ipynb) |
 | 39 | 5.16, fractal dimensions | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw39-fractal-dimensions-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw39-fractal-dimensions-julia.ipynb) |
 | 44 | 6.25, epidemics and zombies | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw44-zombies-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw44-zombies-julia.ipynb) |
+| 52 | Markov chain of the 4×4 Ising model (not from Sethna) | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw52-markov-ising-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw52-markov-ising-julia.ipynb) |
+| 53 | 8.17, Ising parallel updates (optional) | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw53-parallel-updates-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw53-parallel-updates-julia.ipynb) |
+| 57 | 8.7, implementing Ising | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw57-ising-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw57-ising-julia.ipynb) |
+| 70 | 10.11, subway bench Monte Carlo | [Python](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw70-subway-bench-python.ipynb) · [Julia](https://colab.research.google.com/github/glwhart/phscs731/blob/main/hw70-subway-bench-julia.ipynb) |
 
 ## Simulations
 
