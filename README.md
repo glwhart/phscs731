@@ -29,4 +29,4 @@ These run in the browser, with nothing to install.
 | Page | Exercises |
 |---|---|
 | [Molecular dynamics](https://glwhart.github.io/phscs731/md/) | 2.4, 3.4, 4.1, 10.2 |
-| [Ising model](https://glwhart.github.io/phscs731/ising/) | 8.1, 8.2 |
+| [Ising model](https://glwhart.github.io/phscs731/ising/) | 8.1, 8.2, 8.8, 10.6, 11.4, 11.6, 12.1 |

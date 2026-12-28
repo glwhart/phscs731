@@ -29,7 +29,7 @@ h2{font-size:24px;line-height:1.1;font-weight:600;margin:0 0 4px}
 .top{padding-bottom:0}
 .lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
 .latwrap{position:relative;aspect-ratio:1;border:1px solid var(--rule);background:#10131a}
-#lat{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
+#lat{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}#lat.pan{touch-action:none}
 .side{display:grid;gap:14px}
 .ctl label,.lbl{display:block;font-weight:600;font-size:15px;margin-bottom:2px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:10px;align-items:center}
@@ -74,6 +74,15 @@ svg .a{fill:var(--mute);font-weight:400}
 textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:8px}
 details{margin-top:10px}
 summary{cursor:pointer;min-height:32px}
+[hidden]{display:none!important}
+.pair.b{grid-template-columns:minmax(0,1fr) 6.5em auto}.pair.b button{padding:0 10px}
+.ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.ex .lbl{margin:0 4px 0 0}
+.under{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;font-size:15px}.under select{width:auto}
+#marks{color:var(--mute);flex:1 1 14em;min-height:1.5em}
+.latwrap+.under{min-width:0}
+.res{max-height:280px;overflow:auto;border:1px solid var(--rule);margin-top:4px}
+.res td,.res th{padding:5px 10px;border-bottom:1px solid var(--rule);text-align:right;font-size:14px}.res th{font-weight:600;position:sticky;top:0;background:var(--panel)}
+.tabs{margin:10px 0 14px}.msg{color:var(--ink);margin:0;font-size:15px;min-height:1.5em}
 .probe{position:absolute;width:0;height:0;overflow:hidden}
 @media(max-width:860px){.lab,.sgrid{grid-template-columns:minmax(0,1fr)}.latwrap{max-width:560px;width:100%}}
 @media(max-width:520px){.charts{grid-template-columns:minmax(0,1fr)}.rec{height:200px}}
@@ -83,16 +92,21 @@ summary{cursor:pointer;min-height:32px}
 <header class="band top"><div class="wrap">
 <h1>Ising model</h1>
 <p class="lede">Square lattice with periodic edges, J = 1 and k<sub>B</sub> = 1, so T and H are in units of J. Red spins point up, black spins down. The averages restart whenever T, H, the size or the update changes: let the lattice settle, then press Reset averages.</p>
+<div class="ex" id="ex"><span class="lbl">Settings for an exercise</span>
+  <button data-x="wolff">8.8 Wolff</button><button data-x="response">10.6 Fluctuation-dissipation</button><button data-x="nucleate">11.4 Nucleation</button><button data-x="quench">11.6 Coarsening</button><button data-x="critical">12.1 Self-similarity</button></div>
 </div></header>
 
 <main>
 <section class="band"><div class="wrap lab">
-  <div class="latwrap"><canvas id="lat" aria-label="Spin lattice, red up and black down"></canvas></div>
+  <div><div class="latwrap"><canvas id="lat" tabindex="0" aria-label="Spin lattice, red up and black down. Arrow keys move the view."></canvas></div>
+    <div class="under"><label for="zoom">Zoom</label><select id="zoom"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
+      <button id="unmark" disabled>Clear marks</button><span id="marks" aria-live="polite"></span></div>
+    <p class="note" style="margin-top:6px">Click a spin to stop the lattice and mark the connected cluster it belongs to. Drag to move the view.</p></div>
   <div class="side">
     <div class="ctl"><label for="Tn">Temperature T</label>
-      <div class="pair"><input type="range" id="Tr" min="0.1" max="5" step="0.01" aria-label="Temperature slider"><input type="number" id="Tn" min="0.01" max="1000" step="0.01" inputmode="decimal"></div></div>
+      <div class="pair b"><input type="range" id="Tr" min="0.1" max="5" step="0.01" aria-label="Temperature slider"><input type="number" id="Tn" min="0" max="1000" step="any" inputmode="decimal"><button id="tc" title="2/ln(1+√2) = 2.26919">T<sub>c</sub></button></div></div>
     <div class="ctl"><label for="Hn">Field H</label>
-      <div class="pair"><input type="range" id="Hr" min="-1" max="1" step="0.01" aria-label="Field slider"><input type="number" id="Hn" min="-100" max="100" step="0.01" inputmode="decimal"></div></div>
+      <div class="pair b"><input type="range" id="Hr" min="-1" max="1" step="0.01" aria-label="Field slider"><input type="number" id="Hn" min="-100" max="100" step="any" inputmode="decimal"><button id="h0">H = 0</button></div></div>
     <fieldset class="seg" id="alg"><legend>Update</legend>
       <label><input type="radio" name="alg" value="heat" checked>Heat bath</label>
       <label><input type="radio" name="alg" value="metro">Metropolis</label>
@@ -124,6 +138,70 @@ summary{cursor:pointer;min-height:32px}
   <h2>Recorder</h2>
   <p class="note">The last 1500 sweeps: m above (−1 to 1), e below.</p>
   <div class="fig rec" style="margin-top:8px"><canvas id="rec" aria-label="m and e against sweeps"></canvas></div>
+</div></section>
+
+<section class="band sched" id="exps"><div class="wrap">
+  <h2>Experiments</h2>
+  <p class="note">Each experiment uses the size, update, T and H set above. While one runs, those controls are locked.</p>
+  <fieldset class="seg tabs" id="tab"><legend class="probe">Experiment</legend>
+    <label><input type="radio" name="tab" value="corr" checked>Correlation and response</label>
+    <label><input type="radio" name="tab" value="quench">Quench</label>
+    <label><input type="radio" name="tab" value="nuc">Nucleation</label>
+  </fieldset>
+
+  <div class="sgrid" data-tab="corr">
+    <div style="display:grid;gap:14px">
+    <form id="cf" novalidate>
+      <div><label class="lbl" for="c_q">Autocorrelation of</label><select id="c_q"><option value="m">m</option><option value="abs">|m|</option><option value="e">e</option></select></div>
+      <div class="row2"><div><label class="lbl" for="c_t">Longest time</label><input type="number" id="c_t" min="1" step="1" value="60"></div>
+        <div><label class="lbl" for="c_n">Average over</label><input type="number" id="c_n" min="1" step="1" value="50000"></div></div>
+      <div class="btns"><button type="submit" class="go" data-start>Measure c(t)</button></div>
+    </form>
+    <form id="rf" novalidate>
+      <div class="row2"><div><label class="lbl" for="r_h">Field before</label><input type="number" id="r_h" step="any" value="0.05"></div>
+        <div><label class="lbl" for="r_w">Wait (sweeps)</label><input type="number" id="r_w" min="0" step="1" value="150"></div></div>
+      <div class="row2"><div><label class="lbl" for="r_t">Longest time</label><input type="number" id="r_t" min="1" step="1" value="60"></div>
+        <div><label class="lbl" for="r_n">Repeats</label><input type="number" id="r_n" min="1" step="1" value="10"></div></div>
+      <div class="btns"><button type="submit" class="go" data-start>Switch the field off</button></div>
+    </form></div>
+    <div>
+      <div class="charts"><div class="fig ch"><svg id="p_c"></svg></div><div class="fig ch"><svg id="p_r"></svg></div></div>
+      <label class="chk"><input type="checkbox" id="c_log">Logarithmic vertical axis</label>
+      <p class="note">c(t) = ⟨(m(0) − ⟨m⟩)(m(t) − ⟨m⟩)⟩, with times in sweeps. For Wolff, time counts single clusters instead, and the average cluster size tells you how many clusters make a sweep. The right plot shows m(t) after the field goes from H to 0 at t = 0. More repeats average away more noise.</p>
+    </div>
+  </div>
+
+  <div class="sgrid" data-tab="quench" hidden>
+    <form id="qf" novalidate>
+      <div class="row2"><div><label class="lbl" for="q_t">Last sweep</label><select id="q_t"></select></div>
+        <div><label class="lbl" for="q_n">Runs</label><input type="number" id="q_n" min="1" max="20" step="1" value="1"></div></div>
+      <label class="chk"><input type="checkbox" id="q_hold">Stop at sweeps 1, 2, 4, 8, …</label>
+      <div class="btns"><button type="submit" class="go" data-start>Start from random</button><button type="button" id="q_go" disabled>Continue</button></div>
+    </form>
+    <div>
+      <div class="charts"><div class="fig ch"><svg id="p_q"></svg></div><div class="fig ch"><svg id="p_m"></svg></div></div>
+      <p class="note">Each run starts from random spins (T = ∞) and continues at the T and H above. The left plot is e(t) minus the energy per spin of the ground state, −2 − |H|, on logarithmic axes. The CSV has t, m and e, for your own estimate of the length scale.</p>
+    </div>
+  </div>
+
+  <div class="sgrid" data-tab="nuc" hidden>
+    <form id="nf" novalidate>
+      <fieldset class="seg"><legend>Start with</legend>
+        <label><input type="radio" name="ns" value="up" checked>All up</label><label><input type="radio" name="ns" value="drop">Droplet of down spins</label></fieldset>
+      <div class="row2"><div><label class="lbl" for="n_n">Runs</label><input type="number" id="n_n" min="1" max="1000" step="1" value="10"></div>
+        <div id="n_rb"><label class="lbl" for="n_r">Droplet radius</label><input type="number" id="n_r" min="1" step="any" value="5"></div></div>
+      <div class="btns"><button type="submit" class="go" data-start>Start runs</button></div>
+    </form>
+    <div>
+      <div id="n_sum"></div>
+      <div class="res" id="n_res" hidden tabindex="0"></div>
+      <p class="note" style="margin-top:8px">Each run stops at the first sweep where m is below 0. A droplet has shrunk away when no connected cluster holds more than an eighth of its spins. The field above should be negative. The recorder shows m against time.</p>
+    </div>
+  </div>
+
+  <div class="btns" style="margin-top:12px;max-width:640px"><button id="x_stop" disabled>Stop</button><button id="x_copy">Copy results as CSV</button><button id="x_clear">Clear results</button></div>
+  <p class="msg" id="x_msg" aria-live="polite" style="margin-top:8px"></p>
+  <details id="x_det"><summary>Results (CSV)</summary><textarea id="x_csv" readonly aria-label="Experiment results as CSV"></textarea></details>
 </div></section>
 
 <section class="band sched"><div class="wrap">
@@ -217,21 +295,89 @@ function makeIsing(seed){
       for(let m=0;m<size;m++)s[mem[m]]=-sp;
       S.M-=2*sp*size;S.Eb+=dEb;}
     for(let m=0;m<size;m++)inC[mem[m]]=0;
-    S.last=ok?size:0;S.nc++;
+    S.last=ok?size:0;S.lastSize=size;S.nc++;
     return size;
   };
   // Wolff: sample after EVERY cluster. Sampling only when about N spins have flipped would
   // stop at a time that depends on the last cluster's size, which biases small lattices.
   S.wolff=function(sample){let done=0;while(done<S.N){done+=S.cluster();if(sample)sample();}};
   S.sweep=function(alg,sample){if(alg==='wolff'){S.wolff(sample);return;}if(alg==='metro')S.metropolis();else S.heatbath();if(sample)sample();};
+  // All up, with a round droplet of down spins of radius R in the middle. Returns the number of down spins.
+  S.droplet=function(R){const L=S.L,c=L>>1;let n=0;S.s.fill(1);
+    for(let y=0;y<L;y++)for(let x=0;x<L;x++)if((x-c)*(x-c)+(y-c)*(y-c)<=R*R){S.s[y*L+x]=-1;n++;}
+    S.recount();return n;};
+  // The connected cluster of equal spins that contains site i. The sites are in S.mem[0..size-1].
+  S.clusterAt=function(i){const s=S.s,nb=S.nb,stk=S.stk,mem=S.mem,inC=S.inC,sp=s[i];let top=0,size=0;
+    stk[top++]=i;inC[i]=1;mem[size++]=i;
+    while(top>0){const q=4*stk[--top];for(let k=0;k<4;k++){const j=nb[q+k];if(!inC[j]&&s[j]===sp){inC[j]=1;stk[top++]=j;mem[size++]=j;}}}
+    for(let m=0;m<size;m++)inC[mem[m]]=0;
+    return size;};
+  // Is there a connected cluster of more than n down spins?
+  S.hasDown=function(n){const s=S.s,nb=S.nb,stk=S.stk,inC=S.inC;let found=false;
+    for(let i=0;i<S.N&&!found;i++)if(s[i]<0&&!inC[i]){let top=0,size=1;stk[top++]=i;inC[i]=1;
+      while(top>0){const q=4*stk[--top];for(let k=0;k<4;k++){const j=nb[q+k];if(!inC[j]&&s[j]<0){inC[j]=1;stk[top++]=j;size++;}}}
+      if(size>n)found=true;}
+    inC.fill(0);return found;};
   S.m=()=>S.M/S.N;
   S.e=()=>(S.Eb-S.H*S.M)/S.N;
   return S;
 }
+// ---------- experiments: generators that yield after every sweep ----------
+// E.S is the lattice, E.sweep() makes one sweep (one cluster for Wolff), E.set(T,H) changes the parameters.
+const LAGS=200;
+// Autocorrelation c(t) of m, |m| or e, for t = 0 to about o.tmax, averaged over o.n sweeps after o.w sweeps of waiting.
+function* corrJob(E,o,out){
+  const S=E.S,dt=Math.max(1,Math.ceil(o.tmax/LAGS)),K=Math.floor(o.tmax/dt)+1,ring=new Float64Array(K);
+  const ab=new Float64Array(K),a=new Float64Array(K),b=new Float64Array(K),c=new Float64Array(K);
+  const f=o.q==='abs'?()=>Math.abs(S.m()):o.q==='e'?()=>S.e():()=>S.m();
+  out.t=Array.from({length:K},(_,k)=>k*dt);
+  out.read=()=>out.t.map((_,k)=>c[k]>1?ab[k]/c[k]-(a[k]/c[k])*(b[k]/c[k]):NaN);
+  for(let i=0;i<o.w;i++){E.sweep();yield 'waiting '+(i+1)+' of '+o.w;}
+  const n=Math.floor(o.n/dt);
+  for(let i=0;i<n;i++){
+    for(let j=0;j<dt;j++){E.sweep();yield 'averaging '+(i*dt+j+1)+' of '+n*dt;}
+    const x=f();ring[i%K]=x;
+    for(let k=0;k<K&&k<=i;k++){const x0=ring[(i-k)%K];ab[k]+=x*x0;a[k]+=x0;b[k]+=x;c[k]++;}
+  }
+}
+// m(t) after a field H0 is switched off at t = 0, averaged over o.runs repeats.
+function* responseJob(E,o,out){
+  const S=E.S,K=o.tmax+1,s=new Float64Array(K);out.runs=0;
+  out.t=Array.from({length:K},(_,k)=>k);out.read=()=>out.t.map((_,k)=>s[k]/out.runs);
+  for(let r=0;r<o.runs;r++){
+    E.set(o.T,o.H0);for(let i=0;i<o.w;i++){E.sweep();yield `repeat ${r+1} of ${o.runs}, field on`;}
+    const one=new Float64Array(K);E.set(o.T,0);one[0]=S.m();
+    for(let k=1;k<K;k++){E.sweep();one[k]=S.m();yield `repeat ${r+1} of ${o.runs}, field off`;}
+    for(let k=0;k<K;k++)s[k]+=one[k];out.runs++;
+  }
+}
+// Random start, then m and e at times 1, 2, 3, 4, 6, 8, 12, ... up to o.tmax. out.add starts a new curve.
+function* quenchJob(E,o,out){
+  const S=E.S;
+  for(let r=0;r<o.runs;r++){
+    E.fill('random');const c=out.add();c.push({t:0,m:S.m(),e:S.e()});
+    let p=1;if(o.hold)yield 'hold';
+    for(let t=1;t<=o.tmax;t++){E.sweep();const pow=t===2*p||t===1;if(t===2*p)p*=2;
+      if(pow||2*t===3*p||t===o.tmax)c.push({t,m:S.m(),e:S.e()});
+      yield pow&&o.hold&&t<o.tmax?'hold':`run ${r+1} of ${o.runs}, sweep ${t} of ${o.tmax}`;}
+  }
+}
+// Time until m drops below 0, starting with all spins up (o.R = 0) or with a droplet of down spins of radius o.R.
+// A droplet has shrunk away when no connected cluster has more than an eighth of its spins left.
+function* nucleateJob(E,o,out){
+  const S=E.S;
+  for(let r=0;r<o.runs;r++){
+    const n=o.R>0?E.droplet(o.R):(E.fill('up'),0);let t=0,res='';
+    while(!res){E.sweep();t++;
+      if(S.M<0)res='down';else if(n&&!S.hasDown(n/8))res='shrank';else if(t>=o.tmax)res='none';
+      if(!res)yield `run ${r+1} of ${o.runs}, sweep ${t}`;}
+    out.push({res,t});yield `run ${r+1} of ${o.runs}, sweep ${t}`;
+  }
+}
 // CORE END
 
 const $=id=>document.getElementById(id);
-const SIZES=[16,32,40,64,128,256,512,1024],SPF=[1,2,5,10,30,100];
+const TC=2/Math.log(1+Math.SQRT2),SIZES=[16,32,40,64,128,200,256,512,1024],SPF=[1,2,5,10,30,100];
 $('L').innerHTML=SIZES.map(v=>`<option value="${v}">${v} × ${v}</option>`).join('');
 $('spf').innerHTML=SPF.map(v=>`<option value="${v}">${v}</option>`).join('');
 const RUNC=['#c1121f','#0b4f8a','#2a9d8f','#b7791f','#6a4c93','#596070'];
@@ -244,8 +390,8 @@ const NB=1500,bm=new Float32Array(NB),be=new Float32Array(NB);let bh=0,bc=0;
 function resetAvg(){av={n:0,m:0,m2:0,am:0,e:0,e2:0};}
 function clearRec(){bh=0;bc=0;}
 function setParams(){sim.setParams(st.T,st.H);resetAvg();}
-function newLattice(kind){if(kind)sim.fill(kind);clearRec();resetAvg();draw();}
-function syncInputs(){$('Tr').value=Math.min(5,Math.max(.1,st.T));$('Tn').value=+st.T.toFixed(4);$('Hr').value=Math.min(1,Math.max(-1,st.H));$('Hn').value=+st.H.toFixed(4);
+function newLattice(kind){if(kind)sim.fill(kind);total=0;sim.nc=0;clearRec();resetAvg();unmark();draw();}
+function syncInputs(){$('Tr').value=Math.min(5,Math.max(.1,st.T));$('Tn').value=+st.T.toFixed(5);$('Hr').value=Math.min(1,Math.max(-1,st.H));$('Hn').value=+st.H.toFixed(4);
   $('L').value=st.L;$('spf').value=st.spf;document.querySelector(`input[name=alg][value=${st.alg}]`).checked=true;
   $('step').textContent=st.alg==='wolff'?'One cluster':'One sweep';$('run').textContent=st.running?'Pause':'Run';}
 
@@ -256,10 +402,11 @@ function sample(){
 }
 function push(){bm[bh]=sim.m();be[bh]=sim.e();bh=(bh+1)%NB;if(bc<NB)bc++;}
 function sweep(){sim.sweep(st.alg,sample);total++;push();if(sch)schedTick();}
+function oneStep(){if(st.alg==='wolff'){sim.cluster();sample();push();}else sweep();}
 
 // ---------- schedule ----------
 function schedStart(ev){
-  ev.preventDefault();
+  ev.preventDefault();if(xj)return;
   const v=document.querySelector('input[name=sv]:checked').value;
   const a=+$('s_a').value,b=+$('s_b').value,d=Math.abs(+$('s_d').value),w=Math.max(0,Math.round(+$('s_w').value)),n=Math.max(1,Math.round(+$('s_m').value));
   if(![a,b,d].every(Number.isFinite)||d===0){$('s_prog').textContent='Give a From, a To and a step size above 0.';return;}
@@ -272,7 +419,7 @@ function schedStart(ev){
   const run={v,L:st.L,alg:st.alg,T:st.T,H:st.H,w,n,c:RUNC[st.runs.length%RUNC.length],pts:[]};
   st.runs.push(run);if(st.runs.length>6){st.runs.shift();}
   sch={run,vals,i:0,phase:'wait',left:w,sum:null};
-  applyVal();lock(true);st.running=true;syncInputs();charts();
+  applyVal();lock(true);unmark();st.running=true;syncInputs();charts();
 }
 function applyVal(){const x=sch.vals[sch.i];if(sch.run.v==='T')st.T=x;else st.H=x;setParams();syncInputs();sch.phase='wait';sch.left=sch.run.w;if(sch.left===0){sch.phase='avg';sch.left=sch.run.n;}sch.sum={n:0,m:0,m2:0,am:0,e:0,e2:0};}
 function schedTick(){
@@ -286,7 +433,7 @@ function schedTick(){
   }
 }
 function schedEnd(msg){sch=null;lock(false);$('s_prog').textContent=msg;writeCSV();}
-function lock(on){$('s_go').disabled=on;$('s_stop').disabled=!on;$('L').disabled=on;$('step').disabled=on;document.querySelectorAll('input[name=alg],input[name=sv]').forEach(x=>x.disabled=on);
+function lock(on){$('s_go').disabled=on;$('s_stop').disabled=!on;$('L').disabled=on;$('step').disabled=on;$('tc').disabled=$('h0').disabled=on;document.querySelectorAll('[data-start],[data-x]').forEach(x=>x.disabled=on);document.querySelectorAll('input[name=alg],input[name=sv]').forEach(x=>x.disabled=on);
   const v=on?sch.run.v:null;['Tr','Tn'].forEach(id=>$(id).disabled=on&&v==='T');['Hr','Hn'].forEach(id=>$(id).disabled=on&&v==='H');}
 function progress(){if(!sch)return;const r=sch.run,x=sch.vals[sch.i];
   $('s_prog').textContent=`Point ${sch.i+1} of ${sch.vals.length}: ${r.v} = ${fmt(x,3)}, ${sch.phase==='wait'?'waiting':'averaging'} ${(sch.phase==='wait'?r.w:r.n)-sch.left} of ${sch.phase==='wait'?r.w:r.n}`;}
@@ -295,11 +442,17 @@ function progress(){if(!sch)return;const r=sch.run,x=sch.vals[sch.i];
 const lat=$('lat'),lx=lat.getContext('2d'),off=document.createElement('canvas'),ox=off.getContext('2d');let img,px;
 function prepImg(){off.width=off.height=st.L;img=ox.createImageData(st.L,st.L);px=new Uint32Array(img.data.buffer);}
 const UP=0xFF1F12C1,DN=0xFF1A1310;
+const view={z:1,x:0,y:0},MK=[0xFF24BFFB,0xFFF0AE62,0xFF8F9D2A,0xFFE08BC0];   // marked clusters: amber, light blue, green, lilac (ABGR)
+let marks=[],mk=null;
+function unmark(){if(!marks.length)return;marks=[];mk=null;showMarks();}
+function showMarks(){$('unmark').disabled=!marks.length;$('marks').textContent=marks.length?'Marked: '+marks.map(q=>q.n.toLocaleString()+(q.up?' up':' down')).join(', '):'';}
 function draw(){
-  const s=sim.s;for(let i=0;i<s.length;i++)px[i]=s[i]>0?UP:DN;ox.putImageData(img,0,0);
+  const s=sim.s,L=st.L,dx=((view.x%L)+L)%L,dy=((view.y%L)+L)%L;
+  for(let y=0,i=0;y<L;y++){const r0=((y+dy)%L)*L;for(let x=0;x<L;x++,i++){const x1=x+dx,j=r0+(x1>=L?x1-L:x1);px[i]=mk&&mk[j]?MK[mk[j]-1]:s[j]>0?UP:DN;}}
+  ox.putImageData(img,0,0);
   const r=window.devicePixelRatio||1,W=Math.round(lat.clientWidth*r);
   if(lat.width!==W){lat.width=lat.height=W;}
-  lx.imageSmoothingEnabled=false;lx.drawImage(off,0,0,W,W);
+  const w=L/view.z;lx.imageSmoothingEnabled=false;lx.drawImage(off,0,0,w,w,0,0,W,W);
 }
 const col=id=>getComputedStyle($(id)).color;
 function drawRec(){
@@ -365,25 +518,152 @@ function writeCSV(){
 }
 
 // ---------- loop ----------
+let lastPlot=0;
 function frame(){
-  if(st.running||sch){const t0=performance.now();
-    if(sch){do sweep();while(sch&&performance.now()-t0<22);progress();}
+  if(st.running||sch||(xj&&!xj.hold)){const t0=performance.now();
+    if(xj){if(!xj.hold)do expTick();while(xj&&!xj.hold&&performance.now()-t0<22);}
+    else if(sch){do sweep();while(sch&&performance.now()-t0<22);progress();}
     else{for(let k=0;k<st.spf;k++){sweep();if(performance.now()-t0>60)break;}}
-    draw();readouts();drawRec();}
+    draw();readouts();drawRec();if(xj&&!xj.hold){say(xj.last?xj.last[0].toUpperCase()+xj.last.slice(1):'');if(performance.now()-lastPlot>250){lastPlot=performance.now();plots();}}}
   requestAnimationFrame(frame);
 }
 
+// ---------- experiments ----------
+let xj=null;                                     // the running experiment: {g, hold, last}
+const res={c:null,r:null,q:[],n:[]};             // results that are plotted
+let tab='corr';
+const E={get S(){return sim;},sweep:oneStep,set:(T,H)=>{st.T=T;st.H=H;setParams();syncInputs();},
+  fill:k=>newLattice(k),droplet:R=>{newLattice('up');return sim.droplet(R);}};
+const whole=(id,lo,hi)=>{const x=Math.round(+$(id).value);const v=Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):lo;$(id).value=v;return v;};
+const say=t=>{$('x_msg').textContent=t;};
+const cond=()=>({L:st.L,alg:st.alg,T:st.T,H:st.H});
+const condText=o=>`L = ${o.L}, ${ALGN[o.alg]}, T = ${+o.T.toFixed(4)}, H = ${+(o.H0??o.H).toFixed(4)}`;
+function busy(on){document.querySelectorAll('[data-start],[data-x],input[name=alg],#s_go,#L,#step,#Tr,#Tn,#Hr,#Hn,#tc,#h0,#fr,#fu,#fd').forEach(x=>x.disabled=on);$('x_stop').disabled=!on;$('run').disabled=on;$('q_go').disabled=true;}
+function startJob(g,done){xj={g,hold:false,done};unmark();busy(true);say('Running');st.running=true;syncInputs();plots();}
+function expTick(){const s=xj.g.next();if(s.done){endJob('Done. ');return;}
+  if(s.value==='hold'){xj.hold=true;$('q_go').disabled=false;say('Stopped at sweep '+total.toLocaleString()+'. Press Continue for the next one.');plots();}else xj.last=s.value;}
+function endJob(t){const j=xj;xj=null;busy(false);st.running=false;j.done?.();syncInputs();readouts();say(t+(j.note?.()??''));plots();}
+function noWolff(){if(st.alg!=='wolff')return false;say('Choose heat bath or Metropolis for this experiment. Wolff flips whole clusters, so its steps do not follow the time evolution of the spins.');return true;}
+$('cf').addEventListener('submit',ev=>{ev.preventDefault();if(xj||sch)return;
+  const o={q:$('c_q').value,tmax:whole('c_t',1,1e5),n:whole('c_n',1,1e9),w:st.alg==='wolff'?20:0};o.n=Math.max(o.n,2*o.tmax);$('c_n').value=o.n;
+  res.c={...cond(),q:o.q,n:o.n};const nc0=sim.nc;let vis=0;
+  startJob(corrJob({S:sim,set:E.set,sweep(){oneStep();if(st.alg==='wolff')vis+=sim.lastSize;}},o,res.c));
+  xj.note=()=>{const c=res.c.read()[0];return `c(0) = ${fmt(c,6)}.`+(st.alg==='wolff'?` The average cluster has ${Math.round(vis/Math.max(1,sim.nc-nc0)).toLocaleString()} spins, so ${fmt(st.L*st.L*(sim.nc-nc0)/vis,1)} clusters make one sweep.`:'');};});
+$('rf').addEventListener('submit',ev=>{ev.preventDefault();if(xj||sch||noWolff())return;const H0=num($('r_h'),-100,100)??0.05;
+  const o={T:st.T,H0,w:whole('r_w',0,1e6),tmax:whole('r_t',1,5000),runs:whole('r_n',1,1e5)};
+  res.r={...cond(),H0};startJob(responseJob(E,o,res.r),()=>E.set(o.T,0));xj.note=()=>res.r.runs?`m(0) = ${fmt(res.r.read()[0],5)}, from ${res.r.runs} repeat${res.r.runs>1?'s':''}. H is now 0.`:'No repeat was finished.';});
+$('qf').addEventListener('submit',ev=>{ev.preventDefault();if(xj||sch||noWolff())return;
+  const add=()=>{const pts=[];res.q.push({...cond(),pts});if(res.q.length>20)res.q.shift();res.q.forEach((q,i)=>q.c=RUNC[i%RUNC.length]);return pts;};
+  startJob(quenchJob(E,{runs:whole('q_n',1,20),tmax:+$('q_t').value,hold:$('q_hold').checked},{add}));});
+$('q_go').addEventListener('click',()=>{if(xj){xj.hold=false;$('q_go').disabled=true;say('');}});
+$('nf').addEventListener('submit',ev=>{ev.preventDefault();if(xj||sch||noWolff())return;
+  if(st.H>=0){say('Set a negative field H first, for example −0.3. Otherwise the up spins are already the stable phase.');return;}
+  const drop=document.querySelector('input[name=ns]:checked').value==='drop',R=drop?(num($('n_r'),1,st.L/2-1)??5):0;$('n_r').value=drop?R:$('n_r').value;
+  const set={...cond(),R,out:[]};res.n.push(set);startJob(nucleateJob(E,{runs:whole('n_n',1,1000),R,tmax:1e8},set.out),()=>{if(!set.out.length)res.n=res.n.filter(x=>x!==set);});});
+$('x_stop').addEventListener('click',()=>{if(xj)endJob('Stopped. ');});
+$('x_clear').addEventListener('click',()=>{if(xj)return;if(tab==='corr'){res.c=res.r=null;}else if(tab==='quench')res.q=[];else res.n=[];say('');plots();});
+function setTab(t){tab=t;document.querySelector(`input[name=tab][value=${t}]`).checked=true;document.querySelectorAll('[data-tab]').forEach(d=>d.hidden=d.dataset.tab!==t);plots();}
+document.querySelectorAll('input[name=tab]').forEach(r=>r.addEventListener('change',e=>setTab(e.target.value)));
+$('q_t').innerHTML=Array.from({length:11},(_,k)=>2**(k+6)).map(v=>`<option value="${v}"${v===1024?' selected':''}>${v.toLocaleString()}</option>`).join('');
+$('c_log').addEventListener('change',()=>plots());
+document.querySelectorAll('input[name=ns]').forEach(r=>r.addEventListener('change',nsShow));
+function nsShow(){$('n_rb').style.visibility=document.querySelector('input[name=ns]:checked').value==='drop'?'visible':'hidden';}
+
+// one line plot. series: [{x:[],y:[],c}]; lx and ly choose logarithmic axes
+function plotXY(id,title,sub,xlab,series,o={}){
+  const s=$(id),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const ml=W<360?52:58,mr=12,mt=26,mb=40,iw=W-ml-mr,ih=H-mt-mb;
+  let out=`<text class="t" x="${ml}" y="16">${title}<tspan class="a"> ${sub}</tspan></text><rect x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="none" stroke="var(--rule)"/><text x="${ml+iw/2}" y="${H-4}" text-anchor="middle">${xlab}</text>`;
+  const fx=o.lx?Math.log10:x=>x,fy=o.ly?Math.log10:x=>x;
+  const S=series.map(q=>({c:q.c,p:q.x.map((x,i)=>[fx(x),fy(q.y[i])]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]))})).filter(q=>q.p.length);
+  if(!S.length){s.innerHTML=out+`<text x="${ml+iw/2}" y="${mt+ih/2}" text-anchor="middle">${o.empty||'No results yet'}</text>`;return;}
+  let xl=Infinity,xh=-Infinity,yl=Infinity,yh=-Infinity;S.forEach(q=>q.p.forEach(([x,y])=>{xl=Math.min(xl,x);xh=Math.max(xh,x);yl=Math.min(yl,y);yh=Math.max(yh,y);}));
+  if(!o.ly){yl=Math.min(yl,0);yh=Math.max(yh,0);}if(xh===xl)xh=xl+1;if(yh===yl)yh=yl+(o.ly?1:1e-3);
+  const py=(yh-yl)*.06;yh+=py;if(yl<0||o.ly)yl-=py;
+  const X=x=>ml+(x-xl)/(xh-xl)*iw,Y=y=>mt+ih-(y-yl)/(yh-yl)*ih;
+  const logt=(lo,hi,n)=>{let t=[];const m=hi-lo<1?[1,2,3,5]:hi-lo<2.2?[1,2,5]:[1];for(let d=Math.floor(lo);d<=hi;d++)for(const k of m){const v=d+Math.log10(k);if(v>=lo-1e-9&&v<=hi+1e-9)t.push(v);}while(t.length>n)t=t.filter((_,i)=>i%2===0);return t;};
+  const lab=(t,l)=>{const v=l?+(10**t).toPrecision(2):+t.toPrecision(3);return Math.abs(v)>0&&(Math.abs(v)<1e-3||Math.abs(v)>=1e5)?v.toExponential(0).replace('e-','e−').replace('e+','e'):String(v).replace('-','−');};
+  const xt=o.lx?logt(xl,xh,8):ticks(xl,xh,W<360?3:5),yt=o.ly?logt(yl,yh,7):ticks(yl,yh,4);
+  out+=yt.map(t=>`<line x1="${ml}" x2="${ml+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${lab(t,o.ly)}</text>`).join('');
+  out+=xt.map(t=>`<text x="${X(t)}" y="${mt+ih+17}" text-anchor="middle">${lab(t,o.lx)}</text>`).join('');
+  S.forEach(q=>{out+=`<polyline points="${q.p.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${q.c}" stroke-width="1.7"/>`;if(q.p.length<30)out+=q.p.map(p=>`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.4" fill="${q.c}"/>`).join('');});
+  s.innerHTML=out;
+}
+const QN={m:'m',abs:'|m|',e:'e'};
+function plots(){
+  if(tab==='corr'){const ly=$('c_log').checked,c=res.c,r=res.r;
+    plotXY('p_c','c(t)',c?'of '+QN[c.q]+', '+condText(c):'',c?.alg==='wolff'?'t (clusters)':'t (sweeps)',c?.read?[{x:c.t,y:c.read(),c:'var(--pru)'}]:[],{ly,empty:'Measure c(t) to fill this plot'});
+    plotXY('p_r','m(t)',r?'after H = '+(+r.H0.toFixed(4))+', L = '+r.L+', T = '+(+r.T.toFixed(4)):'','t (sweeps)',r?.runs?[{x:r.t,y:r.read(),c:'var(--car)'}]:[],{ly,empty:'Switch the field off to fill this plot'});}
+  else if(tab==='quench'){
+    plotXY('p_q','e(t) − e of the ground state','','t (sweeps)',res.q.map(q=>({c:q.c,x:q.pts.map(p=>p.t),y:q.pts.map(p=>p.e+2+Math.abs(q.H))})),{lx:true,ly:true,empty:'Start a quench to fill this plot'});
+    plotXY('p_m','m(t)','','t (sweeps)',res.q.map(q=>({c:q.c,x:q.pts.map(p=>p.t),y:q.pts.map(p=>p.m)})),{lx:true,empty:'Start a quench to fill this plot'});}
+  else nucTable();
+  if(!xj)xCSV();
+}
+function nucTable(){
+  const N=res.n.filter(s=>s.out.length);$('n_res').hidden=!N.length;
+  $('n_sum').innerHTML=N.length?'<table class="avg"><tbody>'+N.map((s,i)=>{const d=s.out.filter(x=>x.res==='down'),n=d.length,m=n?d.reduce((a,x)=>a+x.t,0)/n:NaN,k=s.out.length-n;
+    return `<tr><td>Set ${i+1}: ${condText(s)}${s.R?', droplet of radius '+s.R:', all up'}</td><td>${s.R?`grew ${n}, shrank ${k}`:`mean of ${n}: ${fmt(m,0)} sweeps`}</td></tr>`;}).join('')+'</tbody></table>':'<p class="msg">Start the runs to fill this table.</p>';
+  if(N.length){$('n_res').innerHTML='<table><thead><tr><th>Set</th><th>Run</th><th>Result</th><th>Sweeps</th></tr></thead><tbody>'+N.map((s,i)=>s.out.map((x,j)=>`<tr><td>${i+1}</td><td>${j+1}</td><td>${x.res==='down'?(s.R?'grew':'m below 0'):'shrank'}</td><td>${x.t.toLocaleString()}</td></tr>`).join('')).join('')+'</tbody></table>';$('n_res').scrollTop=1e9;}
+}
+function xCSV(){const R=[],g=x=>typeof x==='number'?+x.toPrecision(8):x;
+  if(tab==='corr'){R.push('curve,L,update,T,H,quantity,t,value');const c=res.c,r=res.r;
+    if(c?.read)c.read().forEach((v,k)=>Number.isFinite(v)&&R.push(['c(t)',c.L,c.alg,c.T,c.H,QN[c.q],c.t[k],v].map(g).join(',')));
+    if(r?.runs)r.read().forEach((v,k)=>R.push(['m(t)',r.L,r.alg,r.T,r.H0+' until t=0','m',r.t[k],v].map(g).join(',')));}
+  else if(tab==='quench'){R.push('run,L,update,T,H,t,m,e');res.q.forEach((q,i)=>q.pts.forEach(p=>R.push([i+1,q.L,q.alg,q.T,q.H,p.t,p.m,p.e].map(g).join(','))));}
+  else{R.push('set,L,update,T,H,droplet_radius,run,result,sweeps');res.n.forEach((s,i)=>s.out.forEach((x,j)=>R.push([i+1,s.L,s.alg,s.T,s.H,s.R,j+1,x.res==='down'?(s.R?'grew':'m below 0'):'shrank',x.t].map(g).join(','))));}
+  $('x_csv').value=R.join('\n');}
+$('x_copy').addEventListener('click',()=>{xCSV();const t=$('x_csv').value,n=t.split('\n').length-1;
+  navigator.clipboard.writeText(t).then(()=>say('Copied '+n+' rows.'),()=>{$('x_det').open=true;$('x_csv').select();say('Copying was blocked here: the results are selected below.');});});
+
+// settings of the book's exercises; also reached with a link such as #nucleate
+const PRE={
+  wolff:{T:TC,H:0,L:512,alg:'metro',spf:1,tab:'corr',v:{c_q:'abs',c_t:2000,c_n:50000}},
+  response:{T:3,H:0,L:200,alg:'heat',spf:5,tab:'corr',v:{c_q:'m',c_t:60,c_n:50000,r_h:0.05,r_w:150,r_t:60,r_n:10}},
+  quench:{T:1.5,H:0,L:512,alg:'heat',spf:1,tab:'quench',v:{q_t:1024,q_n:1}},
+  nucleate:{T:1.5,H:-0.3,L:40,alg:'heat',spf:5,fill:'up',tab:'nuc',v:{n_n:10,n_r:5}},
+  critical:{T:TC,H:0,L:1024,alg:'wolff',spf:1,v:{}}};
+function preset(k){const p=PRE[k];if(!p||xj||sch)return;
+  st.T=p.T;st.H=p.H;st.alg=p.alg;st.spf=p.spf;st.L=p.L;st.running=k!=='nucleate';sim.setSize(st.L);setParams();prepImg();view.x=view.y=0;setZoom(1);newLattice(p.fill||'random');
+  for(const id in p.v)$(id).value=p.v[id];if(p.tab)setTab(p.tab);say('');syncInputs();readouts();drawRec();}
+document.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{preset(b.dataset.x);history.replaceState(null,'','#'+b.dataset.x);}));
+window.addEventListener('hashchange',()=>preset(location.hash.slice(1)));
+
+// ---------- view: zoom, drag, mark clusters ----------
+function setZoom(z){const c=st.L/view.z/2;view.x+=Math.round(c-st.L/z/2);view.y+=Math.round(c-st.L/z/2);view.z=z;$('zoom').value=z;lat.classList.toggle('pan',z>1);}
+$('zoom').addEventListener('change',e=>{setZoom(+e.target.value);draw();});
+$('unmark').addEventListener('click',()=>{unmark();draw();});
+function markAt(px0,py0){
+  if(xj||sch){say('Marking works when no experiment or schedule is running.');return;}
+  const L=st.L,w=L/view.z,x=Math.floor(px0*w)+view.x,y=Math.floor(py0*w)+view.y,i=(((y%L)+L)%L)*L+((x%L)+L)%L;
+  if(st.running){st.running=false;syncInputs();readouts();}
+  if(!mk)mk=new Uint8Array(sim.N);
+  const n=sim.clusterAt(i),old=mk[i];
+  if(old){for(let m=0;m<n;m++)mk[sim.mem[m]]=0;marks=marks.filter(q=>q.id!==old);}
+  else{const id=[1,2,3,4].find(c=>!marks.some(q=>q.id===c));if(!id){$('marks').textContent='Four clusters are marked already. Click one to remove its mark.';return;}
+    for(let m=0;m<n;m++)mk[sim.mem[m]]=id;marks.push({id,n,up:sim.s[i]>0});}
+  showMarks();draw();}
+let dn=null;
+lat.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};if(view.z>1||e.pointerType==='mouse')lat.setPointerCapture(e.pointerId);});
+lat.addEventListener('pointermove',e=>{if(!dn||(e.pointerType!=='mouse'&&view.z===1))return;const k=st.L/view.z/lat.clientWidth,dx=e.clientX-dn.x,dy=e.clientY-dn.y;
+  if(Math.hypot(dx,dy)>4)dn.moved=true;if(dn.moved){view.x=dn.vx-Math.round(dx*k);view.y=dn.vy-Math.round(dy*k);draw();}});
+lat.addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||d.moved)return;const b=lat.getBoundingClientRect();markAt((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height);});
+lat.addEventListener('pointercancel',()=>{dn=null;});
+lat.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();const q=Math.max(1,Math.round(st.L/view.z/16));view.x+=d[0]*q;view.y+=d[1]*q;draw();});
+
 // ---------- controls ----------
+$('tc').addEventListener('click',()=>{st.T=TC;setParams();syncInputs();});
+$('h0').addEventListener('click',()=>{st.H=0;setParams();syncInputs();});
 function num(el,lo,hi){const x=parseFloat(el.value);return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):null;}
 $('Tr').addEventListener('input',e=>{st.T=+e.target.value;$('Tn').value=st.T;setParams();});
-$('Tn').addEventListener('change',e=>{const x=num(e.target,.01,1000);if(x!==null){st.T=x;setParams();}syncInputs();});
+$('Tn').addEventListener('change',e=>{const x=num(e.target,0,1000);if(x!==null){st.T=x;setParams();}syncInputs();});
 $('Hr').addEventListener('input',e=>{st.H=+e.target.value;$('Hn').value=st.H;setParams();});
 $('Hn').addEventListener('change',e=>{const x=num(e.target,-100,100);if(x!==null){st.H=x;setParams();}syncInputs();});
 document.querySelectorAll('input[name=alg]').forEach(r=>r.addEventListener('change',e=>{st.alg=e.target.value;resetAvg();syncInputs();readouts();}));
-$('L').addEventListener('change',e=>{st.L=+e.target.value;sim.setSize(st.L);setParams();prepImg();newLattice();readouts();drawRec();});
+$('L').addEventListener('change',e=>{st.L=+e.target.value;view.x=view.y=0;setZoom(1);sim.setSize(st.L);setParams();prepImg();newLattice();readouts();drawRec();});
 $('spf').addEventListener('change',e=>{st.spf=+e.target.value;});
-$('run').addEventListener('click',()=>{st.running=!st.running;syncInputs();});
-$('step').addEventListener('click',()=>{st.running=false;if(st.alg==='wolff'){sim.cluster();sample();push();}else sweep();draw();readouts();drawRec();syncInputs();});
+$('run').addEventListener('click',()=>{st.running=!st.running;if(st.running)unmark();syncInputs();});
+$('step').addEventListener('click',()=>{st.running=false;unmark();oneStep();draw();readouts();drawRec();syncInputs();});
 $('fr').addEventListener('click',()=>newLattice('random'));
 $('fu').addEventListener('click',()=>newLattice('up'));
 $('fd').addEventListener('click',()=>newLattice('down'));
@@ -395,7 +675,7 @@ document.querySelectorAll('input[name=sv]').forEach(r=>r.addEventListener('chang
 $('clear').addEventListener('click',()=>{if(sch)return;st.runs=[];charts();$('s_prog').textContent='';});
 $('copy').addEventListener('click',()=>{writeCSV();const t=$('csv').value;
   navigator.clipboard.writeText(t).then(()=>{$('s_prog').textContent='Copied '+(t.split('\n').length-1)+' rows.';},()=>{$('det').open=true;$('csv').select();$('s_prog').textContent='Copying was blocked here: the table is selected below.';});});
-const ro=new ResizeObserver(()=>{draw();drawRec();charts();});
+const ro=new ResizeObserver(()=>{draw();drawRec();charts();plots();});
 [lat,$('rec'),$('c0')].forEach(el=>ro.observe(el));
 
 function start(saved){
@@ -405,7 +685,7 @@ function start(saved){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!has)st.running=false;
   sim=makeIsing((Date.now()^0x5bd1e995)>>>0);sim.setSize(st.L);setParams();prepImg();resetAvg();
   for(let k=0;k<20;k++)sweep();resetAvg();
-  syncInputs();draw();readouts();drawRec();charts();requestAnimationFrame(frame);
+  syncInputs();nsShow();setTab('corr');draw();readouts();drawRec();charts();preset(location.hash.slice(1));requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({T:st.T,H:st.H,alg:st.alg,L:st.L,spf:st.spf,running:st.running,runs:st.runs}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
