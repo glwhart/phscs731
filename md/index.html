@@ -284,7 +284,7 @@ function makeWalk(){
   return {sample(){if(++k%every===0){rec();if(rows.length>=3000){for(let i=0;2*i<rows.length;i++)rows[i]=rows[2*i];rows.length=Math.ceil(rows.length/2);every*=2;k=0;}}},
     draw(){const t=r=>r[0];
       plot('c0',{title:'x of the perfume atom',xl:'t',s:[{p:rows.map(r=>[t(r),r[1]]),c:COL[0]}]});
-      plot('c1',{title:'Path of the perfume atom: y',xl:'x',equal:true,s:[{p:rows.map(r=>[r[1],r[2]]),c:COL[0]}]});
+      plot('c1',{title:'Path of the perfume atom in the xy plane',xl:'x',yl:'y',equal:true,s:[{p:rows.map(r=>[r[1],r[2]]),c:COL[0]}]});
       plot('c2',{title:'r² of five atoms',xl:'t',y0:true,s:COL.map((c,i)=>({c,p:rows.map(r=>[t(r),r[1+2*i]**2+r[2+2*i]**2])}))});
       plot('c3',{title:'⟨r²⟩, average over all atoms',xl:'t',y0:true,s:[{p:rows.map(r=>[t(r),r[2*W+1]]),c:'var(--pru)'}]});},
     csv(){return ['t,'+Array.from({length:W},(_,i)=>i?`x${i+1},y${i+1}`:'x_perfume,y_perfume').join(',')+',mean_r2'].concat(rows.map(r=>r.map(v=>+v.toPrecision(7)).join(',')));}};
@@ -349,7 +349,7 @@ function plot(id,o){
   let out=`<text class="t" x="${ml}" y="16">${o.title}</text>`;
   out+=ticks(yl,yh,o.small?3:4).map(t=>`<line x1="${ml}" x2="${ml+iw}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${ml-6}" y="${Y(t)+4}" text-anchor="end">${+t.toPrecision(3)}</text>`).join('');
   out+=ticks(xl,xh,o.small||w<360?4:8).map(t=>`<text x="${X(t)}" y="${mt+ih+16}" text-anchor="middle">${+t.toPrecision(4)}</text>`).join('');
-  out+=`<text x="${ml+iw/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><line x1="${ml}" x2="${ml+iw}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--mute)"/>`;
+  out+=`<text x="${ml+iw/2}" y="${H-3}" text-anchor="middle">${o.xl}</text>${o.yl?`<text x="4" y="${mt+ih/2+4}">${o.yl}</text>`:''}<line x1="${ml}" x2="${ml+iw}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--mute)"/>`;
   if(bars.length){let d=`M${X(b0)},${Y(0)}`;bars.forEach((v,k)=>{d+=`V${Y(v).toFixed(1)}H${X(b0+(k+1)*o.bw).toFixed(1)}`;});out+=`<path d="${d}V${Y(0)}Z" fill="var(--pru)" fill-opacity=".3" stroke="var(--pru)"/>`;}
   for(const q of ser)out+=`<polyline points="${q.p.filter(p=>Number.isFinite(p[1])).map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${q.c}" stroke-width="1.5" stroke-linejoin="round"${q.dash?' stroke-dasharray="5 4"':''}/>`;
   if(o.hover){HOV[id]={X,Y,xl,xh,ml,iw,mt,ih,pts:ser.find(q=>q.c===COL[0])?.p};out+='<g class="hv"></g>';}
